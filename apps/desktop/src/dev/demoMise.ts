@@ -94,7 +94,7 @@ const machine = new Map<string, { version: string; global: boolean }[]>([
 const selfUpdateAvailable = true;
 const autoUpdate = new Set<string>();
 // `?oldmise`: older than powermise supports.
-let miseVersion = new URLSearchParams(globalThis.location?.search ?? "").has("oldmise") ? "2026.3.4" : "2026.10.8";
+let miseVersion = new URLSearchParams(globalThis.location?.search ?? "").has("oldmise") ? "2026.3.4" : "2026.10.24";
 const activityLog: ActivityEntry[] = [];
 let nextJob = 0;
 
@@ -219,8 +219,11 @@ function describe(action: MiseAction): string {
       return `mise uninstall ${action.tool}@${action.version}`;
     case "upgrade":
       return `mise upgrade --global --bump ${action.tools.join(" ")}`;
-    case "upgradeProject":
-      return `cd ${action.project.replace("/Users/demo", "~")} && mise upgrade --local --bump ${action.tools.join(" ")}`;
+    case "upgradeProject": {
+      // `--no-global` needs mise 2026.10.22; only `?oldmise` is older here.
+      const scope = miseVersion.startsWith("2026.10") ? "--no-global" : "--local";
+      return `cd ${action.project.replace("/Users/demo", "~")} && mise upgrade ${scope} --bump ${action.tools.join(" ")}`;
+    }
     case "selfUpdate":
       return "mise self-update --yes";
     case "updateMiseWithManager":
@@ -357,8 +360,8 @@ function perform(action: MiseAction): string[] {
       else autoUpdate.delete(action.tool);
       return [];
     case "selfUpdate":
-      miseVersion = "2026.10.10";
-      return ["Checking target-arch... mise-v2026.10.10-macos-arm64", "Downloading...", "Updated mise to 2026.10.10"];
+      miseVersion = "2026.10.25";
+      return ["Checking target-arch... mise-v2026.10.25-macos-arm64", "Downloading...", "Updated mise to 2026.10.25"];
     default:
       return [];
   }
@@ -417,12 +420,12 @@ export function demoMise(command: string, args: Record<string, unknown>): unknow
       return {
         path: "/Users/demo/.local/bin/mise",
         version: `${miseVersion} macos-arm64 (demo)`,
-        latest: "2026.10.10",
+        latest: "2026.10.25",
         minimum: "2026.7.18",
         recommended: "2026.10.0",
         supported: miseVersion >= "2026.7.18" || miseVersion.startsWith("2026.10"),
         recommendedMet: miseVersion.startsWith("2026.10"),
-        updateAvailable: miseVersion !== "2026.10.10",
+        updateAvailable: miseVersion !== "2026.10.25",
         updater: { kind: "unknown" },
       } satisfies MiseInfo;
     case "installed_tools":

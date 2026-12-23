@@ -327,6 +327,14 @@ impl MiseVersion {
         patch: 7,
     };
 
+    /// `outdated --no-global` and `upgrade --no-global`, which replace
+    /// `--local` (deprecated here, removed in mise 2027.7.0).
+    pub const NO_GLOBAL_SCOPE: Self = Self {
+        year: 2026,
+        minor: 10,
+        patch: 22,
+    };
+
     /// `mise vars` (per-machine `[vars]` values).
     pub const VARS: Self = Self {
         year: 2026,
