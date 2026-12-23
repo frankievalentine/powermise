@@ -323,6 +323,7 @@ const packageUpdates: PackageUpdate[] = [
   { owner: "homebrew", kind: "cask", name: "raycast", title: "Raycast", current: "1.104.0", latest: "1.104.5", pinned: false, needsTerminal: false },
   { owner: "mise", kind: "cask", name: "ghostty", title: null, current: "1.3.1", latest: "1.4.0", pinned: false, needsTerminal: false },
   { owner: "homebrew", kind: "cask", name: "font-jetbrains-mono-nerd-font", title: "JetBrainsMono Nerd Font", current: "3.4.0", latest: "3.5.1", pinned: false, needsTerminal: false },
+  { owner: "homebrew", kind: "cask", name: "font-hack-nerd-font", title: "Hack Nerd Font", current: "3.4.0", latest: "3.5.1", pinned: false, needsTerminal: false },
   { owner: "homebrew", kind: "cask", name: "tailscale-app", title: "Tailscale", current: "1.88.1", latest: "1.90.2", pinned: false, needsTerminal: true },
 ];
 // Linux has Homebrew's formulas, but no casks; Windows has neither.

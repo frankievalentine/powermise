@@ -3,7 +3,7 @@ import { CheckCircle2, Folder, Loader2, RefreshCw, SquareTerminal } from "lucide
 import { api, packageRef, type OutdatedTool, type PackageUpdate } from "../../api";
 import type { AppContext } from "../../App";
 import { useAsync } from "../../hooks";
-import { homeFrom, isMajorUpgrade, packagesToUpgrade, sourceLabel, upgradeTarget } from "../../mise";
+import { homeFrom, isFont, isMajorUpgrade, packagesToUpgrade, sourceLabel, upgradeTarget } from "../../mise";
 import { Monogram, Switch } from "../../components/ui";
 import { MyToolsTabs } from "../../components/SectionTabs";
 
@@ -172,8 +172,15 @@ export function UpdatesView({ context }: { context: AppContext }) {
           onTerminal={upgradeInTerminal}
         />
         <PackageSection
-          title="Apps and fonts"
-          list={packages.filter((entry) => entry.kind === "cask")}
+          title="Apps"
+          list={packages.filter((entry) => entry.kind === "cask" && !isFont(entry))}
+          onUpgrade={upgradePackages}
+          onTerminal={upgradeInTerminal}
+        />
+        <PackageSection
+          title="Fonts"
+          note="Kept out of the button at the top: one Nerd Fonts release can download dozens of them again."
+          list={packages.filter(isFont)}
           onUpgrade={upgradePackages}
           onTerminal={upgradeInTerminal}
         />
@@ -288,12 +295,9 @@ const packageChange = (entry: PackageUpdate) =>
 /** Casks add a build after a comma (`27.6.0,868`), which can be a long hash. */
 const shortVersion = (version: string) => version.split(",")[0];
 
-const isFont = (entry: PackageUpdate) => entry.kind === "cask" && /(^|\/)font-/.test(entry.name);
-
 const packageNoun = (list: PackageUpdate[]) => {
   const word = list.every((entry) => entry.kind === "cask") ? (list.every(isFont) ? "font" : "app") : "package";
-  if (list.length === 1) return word;
-  return word === "app" && list.some(isFont) ? "apps and fonts" : `${word}s`;
+  return list.length === 1 ? word : `${word}s`;
 };
 
 const quitsApps = (list: PackageUpdate[]) =>
@@ -301,11 +305,13 @@ const quitsApps = (list: PackageUpdate[]) =>
 
 function PackageSection({
   title,
+  note,
   list,
   onUpgrade,
   onTerminal,
 }: {
   title: string;
+  note?: string;
   list: PackageUpdate[];
   onUpgrade: (list: PackageUpdate[]) => void;
   onTerminal: (entry: PackageUpdate) => void;
@@ -322,6 +328,7 @@ function PackageSection({
           </button>
         )}
       </div>
+      {note && <p className="section-note">{note}</p>}
       <div className="list">
         {list.map((entry) => {
           const name = packageTitle(entry);

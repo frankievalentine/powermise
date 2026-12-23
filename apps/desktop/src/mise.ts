@@ -66,12 +66,18 @@ export function isMajorUpgrade(entry: OutdatedTool): boolean {
   return minorCounts && from[1] !== undefined && to[1] !== undefined && from[1] !== to[1];
 }
 
-/** Homebrew updates you can act on; pinned ones are held back on purpose. */
+/** Whether a package is a font: Homebrew names every one `font-…`. */
+export const isFont = (entry: PackageUpdate): boolean => entry.kind === "cask" && /(^|\/)font-/.test(entry.name);
+
+/** Homebrew updates for every day. Pinned ones are held back on purpose, and
+ *  fonts are upgraded on their own: one Nerd Fonts release can mean dozens of
+ *  large downloads. */
 export function packagesToUpgrade(report: PackageReport | null): PackageUpdate[] {
-  return (report?.updates ?? []).filter((entry) => !entry.pinned);
+  return (report?.updates ?? []).filter((entry) => !entry.pinned && !isFont(entry));
 }
 
-/** Everything the Updates tab counts: global tools and Homebrew packages. */
+/** Everything the Updates tab counts: global tools, Homebrew packages, and
+ *  apps (not fonts). */
 export function updateCount(mise: { outdated: OutdatedReport | null; packages: PackageReport | null }): number {
   return Object.keys(mise.outdated ?? {}).length + packagesToUpgrade(mise.packages).length;
 }

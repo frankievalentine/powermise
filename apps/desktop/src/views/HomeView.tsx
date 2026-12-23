@@ -138,7 +138,7 @@ export function HomeView({ context }: { context: AppContext }) {
               routine ? `${routine} routine` : "",
               major.length ? `${major.length} major: ${major.map((entry) => entry.name).join(", ")}` : "",
               formulas ? `${formulas} Homebrew ${formulas === 1 ? "package" : "packages"}` : "",
-              casks ? `${casks} ${casks === 1 ? "app or font" : "apps and fonts"}` : "",
+              casks ? `${casks} ${casks === 1 ? "app" : "apps"}` : "",
             ]
               .filter(Boolean)
               .join(" · "),

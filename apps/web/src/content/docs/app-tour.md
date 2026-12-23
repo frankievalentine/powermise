@@ -155,8 +155,8 @@ in your config to the new version.
 - **Major versions** — moves that can change how your projects behave, like Node
   22 to 24, upgraded one at a time. A new minor version counts too for Python,
   Ruby, PHP, and Lua, and for tools still at 0.x.
-- **Homebrew packages**, and **Apps and fonts** (macOS and Linux) — what
-  Homebrew installed, and what mise installed from Homebrew's catalog.
+- **Homebrew packages** (macOS and Linux), **Apps**, and **Fonts** (macOS) —
+  what Homebrew installed, and what mise installed from Homebrew's catalog.
 - **Each project** you've added — what its own config asks for, upgraded in
   that project's config (`mise upgrade --no-global --bump <tool>…`, run in
   the folder). Major versions are marked.
@@ -165,9 +165,9 @@ in your config to the new version.
   background. Tools stay within the versions your config asks for. The switch for
   mise isn't there when a package manager installed it.
 
-**Upgrade** at the top does the routine tools, packages, apps, and fonts
-together. It leaves major versions, projects, anything you held back with
-`brew pin`, and apps that need your password. **Check Again** looks for newer
+**Upgrade** at the top does the routine tools, packages, and apps together. It
+leaves major versions, projects, fonts, anything you held back with `brew pin`,
+and apps that need your password. **Check Again** looks for newer
 versions now.
 
 ### Homebrew packages, apps, and fonts
@@ -182,6 +182,12 @@ each.
 - Some apps, like Tailscale, come with an installer that asks for an
   administrator password. Those open in your terminal, one at a time; powermise
   never sees the password.
+- Fonts have their own **Upgrade** button and aren't in the update count. Nerd
+  Fonts all share one version number, so each release downloads every one you
+  have again.
+- Homebrew and mise can't tell when an app or font without a version number has
+  a newer copy, so those aren't listed. Reinstall one to refresh it.
+- Mac App Store apps aren't listed; the App Store updates those.
 - Packages mise installed with apt, winget, Scoop, or another manager aren't
   listed yet. `mise bootstrap packages upgrade` upgrades those.
 
