@@ -157,16 +157,17 @@ in your config to the new version.
   22 to 24, upgraded one at a time. A new minor version counts too for Python,
   Ruby, PHP, and Lua, and for tools still at 0.x.
 - **Each project** you've added — what its own config asks for, upgraded in
-  that project's config (`mise upgrade --local --bump <tool>…`, run in the
-  folder). Major versions are marked.
+  that project's config (`mise upgrade --no-global --bump <tool>…`, run in
+  the folder). Major versions are marked.
 - **Automatic updates** (mise 2026.10+) — switches for upgrading global tools
   (`tool_update.global_auto`) and mise itself (`self_update.auto`) in the
   background. Tools stay within the versions your config asks for. The switch for
   mise isn't there when a package manager installed it.
 
-Commands: `mise upgrade --global --bump <tool>…`, `mise upgrade --local --bump
-<tool>…` in a project. mise older than 2026.10.7 has no `--global`, so there
-powermise leaves it out.
+Commands: `mise upgrade --global --bump <tool>…`, `mise upgrade --no-global
+--bump <tool>…` in a project. mise older than 2026.10.7 has no `--global`, so
+there powermise leaves it out; before 2026.10.22, `--no-global` was `--local`,
+and powermise uses that instead.
 
 ## History
 

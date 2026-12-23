@@ -85,7 +85,7 @@ apps/web (Astro)          marketing site + docs; hosts the interactive app demo
 - [x] Install anything mise supports beyond the registry: search a full
       `backend:name`, with the sources from `mise backends ls`.
 - [x] Split Updates into global and per-project tools (`--global` on 2026.10.7+;
-      `outdated|upgrade --local` in each added project).
+      `outdated|upgrade --no-global` in each added project, `--local` before 2026.10.22).
 - [x] Automatic updates: `tool_update.global_auto` and `self_update.auto`
       switches, shown when the installed mise has them.
 - [x] Per-tool `auto_update` on tool pages (`mise config set --global

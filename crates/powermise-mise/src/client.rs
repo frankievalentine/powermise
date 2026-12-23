@@ -24,8 +24,8 @@ use crate::{
         parse_token_status, parse_tool_aliases,
     },
     models::{
-        BootstrapPlan, BootstrapStatus, ConfigFile, Doctor, OutdatedReport, RegistryEntry,
-        RemoteVersion, Task, ToolInfo, ToolInventory, VersionInfo,
+        BootstrapPlan, BootstrapStatus, ConfigFile, Doctor, MiseVersion, OutdatedReport,
+        RegistryEntry, RemoteVersion, Task, ToolInfo, ToolInventory, VersionInfo,
     },
     project::SecretsReport,
     project::{
@@ -206,10 +206,18 @@ impl MiseClient {
         self.read_json(&["outdated", "--global", "--bump", "--json"], None)
     }
 
-    /// `mise outdated --local --bump --json` in a project: only the tools the
-    /// project's own config files ask for.
-    pub fn outdated_local(&self, project: &Path) -> Result<OutdatedReport, MiseAdapterError> {
-        self.read_json(&["outdated", "--local", "--bump", "--json"], Some(project))
+    /// `mise outdated --no-global --bump --json` in a project (`--local`
+    /// before 2026.10.22): only the tools the project's own config files ask
+    /// for. `version` is the installed mise's.
+    pub fn outdated_project(
+        &self,
+        project: &Path,
+        version: Option<MiseVersion>,
+    ) -> Result<OutdatedReport, MiseAdapterError> {
+        self.read_json(
+            &["outdated", project_scope(version), "--bump", "--json"],
+            Some(project),
+        )
     }
 
     /// `mise tool --json <tool>`: backend, options, and download verification.
@@ -798,14 +806,16 @@ impl MiseCommand {
         Ok(command)
     }
 
-    /// `mise upgrade --local --bump <tool>…` in a project: only tools the
-    /// project's own config files ask for, updating those files to match.
+    /// `mise upgrade --no-global --bump <tool>…` in a project (`--local`
+    /// before 2026.10.22): only tools the project's own config files ask for,
+    /// updating those files to match. `version` is the installed mise's.
     pub fn upgrade_project(
         tools: &[String],
         project: impl Into<PathBuf>,
+        version: Option<MiseVersion>,
     ) -> Result<Self, MiseAdapterError> {
         let mut command = Self::upgrade(tools)?;
-        command.arguments.insert(1, "--local".into());
+        command.arguments.insert(1, project_scope(version).into());
         Ok(command.in_project(project))
     }
 
@@ -1289,6 +1299,16 @@ fn validate_env_key(key: &str) -> Result<(), MiseAdapterError> {
     }
 }
 
+/// The flag that limits `outdated` and `upgrade` to a project's own config.
+/// An unknown version gets `--local`, as with other gated features.
+fn project_scope(version: Option<MiseVersion>) -> &'static str {
+    if version.is_some_and(|version| version >= MiseVersion::NO_GLOBAL_SCOPE) {
+        "--no-global"
+    } else {
+        "--local"
+    }
+}
+
 fn tool_spec(tool: &str, version: &str) -> Result<String, MiseAdapterError> {
     validate_argument(tool)?;
     validate_argument(version)?;
@@ -1654,12 +1674,6 @@ mod tests {
             "mise upgrade --global --bump node"
         );
         assert_eq!(
-            MiseCommand::upgrade_project(&["jq".into()], "/code/app")
-                .unwrap()
-                .display(),
-            "cd /code/app && mise upgrade --local --bump jq"
-        );
-        assert_eq!(
             MiseCommand::sync_with("node", "nvm").display(),
             "mise sync node --nvm"
         );
@@ -1667,6 +1681,62 @@ mod tests {
             MiseCommand::sync_with("ruby", "brew").display(),
             "mise sync ruby --brew"
         );
+    }
+
+    /// Installed versions and the project-scope flag each one gets.
+    const PROJECT_SCOPES: &[(&str, &str)] = &[
+        ("2026.7.18", "--local"),
+        ("2026.10.21", "--local"),
+        ("2026.10.22", "--no-global"),
+        ("2027.7.0", "--no-global"),
+        ("unknown", "--local"),
+    ];
+
+    #[test]
+    fn project_upgrades_use_the_flag_the_installed_mise_has() {
+        for (version, flag) in PROJECT_SCOPES {
+            assert_eq!(
+                MiseCommand::upgrade_project(
+                    &["jq".into()],
+                    "/code/app",
+                    MiseVersion::parse(version)
+                )
+                .unwrap()
+                .display(),
+                format!("cd /code/app && mise upgrade {flag} --bump jq"),
+                "{version}"
+            );
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn project_outdated_uses_the_flag_the_installed_mise_has() {
+        // `sh` stands in for mise: `sh outdated …` runs this script from the
+        // project folder, which records its arguments.
+        let project =
+            std::env::temp_dir().join(format!("powermise-outdated-{}", std::process::id()));
+        std::fs::create_dir_all(&project).unwrap();
+        std::fs::write(
+            project.join("outdated"),
+            "echo \"$*\" > arguments\necho '{}'\n",
+        )
+        .unwrap();
+        let client = MiseClient::new("sh", std::env::temp_dir());
+        for (version, flag) in PROJECT_SCOPES {
+            let report = client
+                .outdated_project(&project, MiseVersion::parse(version))
+                .unwrap();
+            assert!(report.is_empty());
+            assert_eq!(
+                std::fs::read_to_string(project.join("arguments"))
+                    .unwrap()
+                    .trim(),
+                format!("{flag} --bump --json"),
+                "{version}"
+            );
+        }
+        std::fs::remove_dir_all(&project).unwrap();
     }
 
     #[test]

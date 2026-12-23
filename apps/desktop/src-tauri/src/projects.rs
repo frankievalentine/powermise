@@ -92,19 +92,20 @@ pub struct ProjectUpdates {
 }
 
 /// For every saved, trusted project: the tools its own config asks for that
-/// have a newer version (`mise outdated --local --bump --json`). Untrusted or
-/// missing folders are skipped.
+/// have a newer version (`mise outdated --no-global --bump --json`, or
+/// `--local` before mise 2026.10.22). Untrusted or missing folders are skipped.
 #[tauri::command]
 pub async fn project_updates() -> CommandResult<Vec<ProjectUpdates>> {
     tauri::async_runtime::spawn_blocking(|| {
         let client = crate::mise_commands::client()?;
+        let version = crate::mise_commands::mise_version(&client);
         let store = load_store()?;
         Ok(store
             .projects
             .iter()
             .filter(|project| project.path.is_dir())
             .filter_map(|project| {
-                let outdated = client.outdated_local(&project.path).ok()?;
+                let outdated = client.outdated_project(&project.path, version).ok()?;
                 (!outdated.is_empty()).then(|| ProjectUpdates {
                     name: folder_name(&project.path),
                     path: project.path.clone(),

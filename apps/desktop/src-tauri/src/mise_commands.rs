@@ -593,7 +593,10 @@ impl MiseAction {
                 Ok(client) if has_global_scope(&client) => MiseCommand::upgrade_global(tools),
                 _ => MiseCommand::upgrade(tools),
             },
-            Self::UpgradeProject { project, tools } => MiseCommand::upgrade_project(tools, project),
+            Self::UpgradeProject { project, tools } => {
+                let version = client().ok().and_then(|client| mise_version(&client));
+                MiseCommand::upgrade_project(tools, project, version)
+            }
             Self::SelfUpdate => Ok(MiseCommand::self_update()),
             Self::InstallProject { project } => Ok(MiseCommand::install_all().in_project(project)),
             Self::TrustProject { project } => Ok(MiseCommand::trust(project)),
