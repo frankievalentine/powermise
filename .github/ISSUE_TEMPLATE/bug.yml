@@ -1,0 +1,43 @@
+name: Bug report
+description: Something in powermise doesn't work
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead. Screenshots help.
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Command and output
+      description: From History, the command powermise ran and what it printed. Remove anything private, like tokens or names in paths.
+      render: text
+  - type: input
+    id: powermise
+    attributes:
+      label: powermise version
+      description: In Settings, under About powermise.
+    validations:
+      required: true
+  - type: input
+    id: mise
+    attributes:
+      label: mise version
+      description: From Health, or `mise --version`.
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: System
+      options: [macOS, Windows, Linux]
+    validations:
+      required: true
+  - type: input
+    id: os-version
+    attributes:
+      label: System version
+      placeholder: macOS 26.1, Windows 11 25H2, Ubuntu 24.04 with GNOME

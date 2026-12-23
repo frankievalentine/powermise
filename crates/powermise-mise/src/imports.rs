@@ -114,7 +114,7 @@ impl DetectedImport {
 /// A directory from an environment variable (`NVM_DIR`, `PIPX_HOME`, …).
 /// Tests see none of the machine's variables, so a CI runner's own nvm or
 /// pipx never leaks into them.
-fn env_dir(name: &str) -> Option<PathBuf> {
+pub(crate) fn env_dir(name: &str) -> Option<PathBuf> {
     if cfg!(test) {
         return None;
     }
@@ -481,13 +481,20 @@ pub fn shell_conflicts(home: &Path) -> Vec<ShellConflict> {
     // host, in Documents (which OneDrive may move) or, on macOS and Linux,
     // ~/.config/powershell.
     let config = env_dir("XDG_CONFIG_HOME").unwrap_or_else(|| home.join(".config"));
-    for folder in [
-        home.join("Documents/PowerShell"),
-        home.join("Documents/WindowsPowerShell"),
-        home.join("OneDrive/Documents/PowerShell"),
-        home.join("OneDrive/Documents/WindowsPowerShell"),
-        config.join("powershell"),
-    ] {
+    let mut profiles = vec![config.join("powershell")];
+    // Looking in Documents on a Mac would make macOS ask for permission.
+    if !cfg!(target_os = "macos") {
+        profiles.extend(
+            [
+                "Documents/PowerShell",
+                "Documents/WindowsPowerShell",
+                "OneDrive/Documents/PowerShell",
+                "OneDrive/Documents/WindowsPowerShell",
+            ]
+            .map(|folder| home.join(folder)),
+        );
+    }
+    for folder in profiles {
         files.push(folder.join("Microsoft.PowerShell_profile.ps1"));
         files.push(folder.join("profile.ps1"));
     }
@@ -1019,7 +1026,7 @@ mod tests {
     #[test]
     fn spots_other_managers_in_powershell_and_nushell() {
         let home = temp("shell-more");
-        let profile = home.join("Documents/PowerShell/Microsoft.PowerShell_profile.ps1");
+        let profile = home.join(".config/powershell/Microsoft.PowerShell_profile.ps1");
         fs::create_dir_all(profile.parent().unwrap()).unwrap();
         fs::write(
             &profile,

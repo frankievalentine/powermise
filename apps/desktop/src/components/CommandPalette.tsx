@@ -21,7 +21,7 @@ const PAGES: { title: string; route: Route; keywords: string }[] = [
   { title: "My Tools", route: { kind: "installed" }, keywords: "installed tools" },
   { title: "Updates", route: { kind: "updates" }, keywords: "upgrade outdated new versions" },
   { title: "Discover", route: { kind: "discover" }, keywords: "install find browse registry" },
-  { title: "Harnesses", route: { kind: "harnesses" }, keywords: "ai agents browse claude codex chatgpt amp cursor" },
+  { title: "AI Agents", route: { kind: "harnesses" }, keywords: "ai agents harnesses browse claude codex chatgpt amp cursor" },
   { title: "MCP Servers", route: { kind: "mcp" }, keywords: "ai agents model context protocol github linear notion stripe" },
   { title: "Plugins", route: { kind: "integrations" }, keywords: "ai agents claude codex gemini extensions" },
   { title: "Skills", route: { kind: "skills" }, keywords: "ai agents skills.sh instructions" },

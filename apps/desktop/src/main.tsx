@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import App from "./App";
 import { inTauri } from "./api";
 import { applyPlatform, detectPlatform, setPlatformFromMessage } from "./platform";
+import { forgetWelcome } from "./views/mise/WelcomeView";
 import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
 import "./styles.css";
@@ -10,6 +11,9 @@ import "./styles.css";
 // Native materials (vibrancy, Mica) exist only inside Tauri.
 document.body.classList.add(inTauri ? "native" : "browser");
 applyPlatform(detectPlatform(inTauri));
+
+// In the browser, `?welcome` shows the first launch on every load.
+if (!inTauri && new URLSearchParams(location.search).has("welcome")) forgetWelcome();
 
 // Embedded as the marketing-site demo, the host page can steer the app:
 // `{ type: "powermise:navigate", route }`, `{ type: "powermise:theme", theme }`,

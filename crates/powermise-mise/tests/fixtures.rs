@@ -10,8 +10,12 @@ use powermise_mise::{
     parse_trust_show,
 };
 
-/// Fixture sets, oldest first: the supported minimum and the recommended version.
-const VERSIONS: &[&str] = &["2026.7.18", "2026.10.10"];
+/// Fixture sets, oldest first: the supported minimum, the recommended
+/// version, and the newest one checked.
+const VERSIONS: &[&str] = &["2026.7.18", "2026.10.10", "2026.12.15"];
+
+/// The sets with what mise 2026.10 added: `bootstrap` JSON and `mise vars`.
+const BOOTSTRAP_VERSIONS: &[&str] = &["2026.10.10", "2026.12.15"];
 
 fn dir(version: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -174,30 +178,33 @@ fn mise_versions_compare_against_the_minimum() {
 #[test]
 fn bootstrap_plan_and_status_parse() {
     use powermise_mise::{BootstrapPlan, BootstrapStatus};
-    // Captured from 2026.10.10, the release AI Setups requires.
-    let plan: BootstrapPlan = fixture("2026.10.10", "bootstrap-plan.json");
-    let hello = plan
-        .resources
-        .iter()
-        .find(|resource| resource.id.name == "brew:hello")
-        .unwrap();
-    assert_eq!(hello.id.kind, "package");
-    assert_eq!(hello.action, "create");
-    assert!(plan.summary.create >= 1);
+    for version in BOOTSTRAP_VERSIONS {
+        let plan: BootstrapPlan = fixture(version, "bootstrap-plan.json");
+        let hello = plan
+            .resources
+            .iter()
+            .find(|resource| resource.id.name == "brew:hello")
+            .unwrap();
+        assert_eq!(hello.id.kind, "package", "{version}");
+        assert_eq!(hello.action, "create", "{version}");
+        assert!(plan.summary.create >= 1, "{version}");
 
-    let status: BootstrapStatus = fixture("2026.10.10", "bootstrap-status.json");
-    let brew = &status.packages["brew"];
-    assert!(
-        brew.packages
-            .iter()
-            .any(|package| package.package == "hello" && package.state == "missing")
-    );
-    assert!(
-        status
-            .tools
-            .iter()
-            .any(|tool| tool.tool == "jq" && tool.installed)
-    );
+        let status: BootstrapStatus = fixture(version, "bootstrap-status.json");
+        let brew = &status.packages["brew"];
+        assert!(
+            brew.packages
+                .iter()
+                .any(|package| package.package == "hello" && package.state == "missing"),
+            "{version}"
+        );
+        assert!(
+            status
+                .tools
+                .iter()
+                .any(|tool| tool.tool == "jq" && tool.installed),
+            "{version}"
+        );
+    }
 }
 
 #[test]
@@ -284,33 +291,44 @@ fn lock_changes_and_vars_parse() {
         assert_eq!(jq.new_versions, ["1.8.2"], "{version}");
     }
     // `mise vars` arrived in 2026.10.6.
-    let vars = powermise_mise::parse_vars(&text("2026.10.10", "vars-ls.txt"));
-    assert_eq!(vars.len(), 2);
-    assert_eq!(vars[0].name, "region");
-    assert_eq!(vars[0].value, "us-east-1");
-    assert!(
-        vars[0]
-            .source
-            .as_deref()
-            .is_some_and(|source| source.ends_with("mise.toml"))
-    );
-    assert_eq!(vars[1].value, "http://localhost");
+    for version in BOOTSTRAP_VERSIONS {
+        let vars = powermise_mise::parse_vars(&text(version, "vars-ls.txt"));
+        assert_eq!(vars.len(), 2, "{version}");
+        assert_eq!(vars[0].name, "region", "{version}");
+        assert_eq!(vars[0].value, "us-east-1", "{version}");
+        assert!(
+            vars[0]
+                .source
+                .as_deref()
+                .is_some_and(|source| source.ends_with("mise.toml")),
+            "{version}"
+        );
+        assert_eq!(vars[1].value, "http://localhost", "{version}");
+    }
 }
 
 #[test]
 fn machine_status_flattens_captured_bootstrap_status() {
-    let json: serde_json::Value = fixture("2026.10.10", "bootstrap-status.json");
-    let sections = powermise_mise::parse_machine_status(&json);
-    let packages = sections
-        .iter()
-        .find(|section| section.id == "packages")
-        .unwrap();
-    assert_eq!(packages.items[0].name, "brew:hello");
-    let tools = sections
-        .iter()
-        .find(|section| section.id == "tools")
-        .unwrap();
-    assert!(tools.items.iter().any(|item| item.name == "jq"));
-    // Parts with nothing configured are left out.
-    assert!(!sections.iter().any(|section| section.id == "repos"));
+    for version in BOOTSTRAP_VERSIONS {
+        let json: serde_json::Value = fixture(version, "bootstrap-status.json");
+        let sections = powermise_mise::parse_machine_status(&json);
+        let packages = sections
+            .iter()
+            .find(|section| section.id == "packages")
+            .unwrap();
+        assert_eq!(packages.items[0].name, "brew:hello", "{version}");
+        let tools = sections
+            .iter()
+            .find(|section| section.id == "tools")
+            .unwrap();
+        assert!(
+            tools.items.iter().any(|item| item.name == "jq"),
+            "{version}"
+        );
+        // Parts with nothing configured are left out.
+        assert!(
+            !sections.iter().any(|section| section.id == "repos"),
+            "{version}"
+        );
+    }
 }

@@ -365,6 +365,21 @@ pub async fn system_checks() -> CommandResult<Vec<SystemCheck>> {
         .map_err(message)
 }
 
+/// Whether Apple's Command Line Tools installer is open. `xcode-select
+/// --install` returns at once, so this is how Welcome knows it was closed.
+#[tauri::command]
+pub async fn apple_installer_open() -> CommandResult<bool> {
+    tauri::async_runtime::spawn_blocking(|| {
+        cfg!(target_os = "macos")
+            && Command::new("/usr/bin/pgrep")
+                .args(["-f", "Install Command Line Developer Tools.app"])
+                .output()
+                .is_ok_and(|output| output.status.success())
+    })
+    .await
+    .map_err(message)
+}
+
 /// The fix for check `id`, worked out again here so the window only ever
 /// names a check, never a command.
 pub fn fix_plan(id: &str) -> CommandResult<FixPlan> {

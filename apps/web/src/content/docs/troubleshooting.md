@@ -88,9 +88,9 @@ The output names the package manager that failed. Common causes:
 mise bootstrap --yes --only packages,tools
 ```
 
-### A harness can't be picked for this platform
+### An AI agent can't be picked for this platform
 
-Some harnesses don't support every platform, or need a tool with no provider
+Some agents don't support every platform, or need a tool with no provider
 there. The [harness reference](/ai-setups/harness-reference/) lists where each
 one works.
 

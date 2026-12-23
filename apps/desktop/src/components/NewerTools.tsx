@@ -115,7 +115,7 @@ export function NewerTools({ context }: { context: AppContext }) {
           </h2>
           <p>
             {review?.file
-              ? `powermise adds them to ${prettyPath(review.file.path, context.env.home)} — your own config isn’t touched — and mise installs them. Delete that file to go back to macOS’s versions. Open a new terminal window afterwards.`
+              ? `powermise adds them to ${prettyPath(review.file.path, context.env.home)}, and mise installs them. Delete that file to go back to macOS’s versions.${review.tools.some((tool) => tool.kind === "mise") ? " Ruby is set in your global mise config instead (mise use -g)." : ""} Open a new terminal window afterwards.`
               : "mise installs the latest Ruby and makes it your global one."}
           </p>
         </div>

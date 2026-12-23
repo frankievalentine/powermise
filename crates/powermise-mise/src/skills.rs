@@ -30,7 +30,7 @@ pub struct SkillsAgent {
 }
 
 fn config(home: &Path) -> PathBuf {
-    std::env::var_os("XDG_CONFIG_HOME").map_or_else(|| home.join(".config"), PathBuf::from)
+    crate::imports::env_dir("XDG_CONFIG_HOME").unwrap_or_else(|| home.join(".config"))
 }
 
 /// The agents powermise offers (from the skills CLI's own table).
@@ -140,9 +140,9 @@ pub fn installed_skills(home: &Path) -> Vec<InstalledSkill> {
 
 /// Skill name → source, from the global lock file.
 fn read_lock(home: &Path) -> BTreeMap<String, String> {
-    let path = std::env::var_os("XDG_STATE_HOME").map_or_else(
+    let path = crate::imports::env_dir("XDG_STATE_HOME").map_or_else(
         || home.join(".agents/.skill-lock.json"),
-        |state| PathBuf::from(state).join("skills/.skill-lock.json"),
+        |state| state.join("skills/.skill-lock.json"),
     );
     fs::read_to_string(path)
         .ok()

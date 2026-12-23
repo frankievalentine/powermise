@@ -36,6 +36,36 @@ export function upgradeTarget(entry: OutdatedTool): string {
   return entry.bump ?? entry.latest;
 }
 
+/** Languages whose *minor* versions change behavior: Python 3.13 → 3.14 is a
+ *  move to plan, like Node 22 → 24. */
+const MINOR_IS_MAJOR = new Set(["python", "ruby", "php", "lua"]);
+
+const versionNumbers = (version: string): number[] =>
+  (version.match(/\d+(?:\.\d+)*/)?.[0] ?? "").split(".").filter(Boolean).map(Number);
+
+/** Whether version `a` is newer than `b`, number by number. */
+export function isNewer(a: string, b: string): boolean {
+  const [x, y] = [versionNumbers(a), versionNumbers(b)];
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0);
+  }
+  return false;
+}
+
+/** Whether an upgrade can break things: a new major version (or a new 0.x,
+ *  or a new minor of a language above). When the versions can't be compared,
+ *  it counts as one, so it's never upgraded along with the routine ones. */
+export function isMajorUpgrade(entry: OutdatedTool): boolean {
+  const from = versionNumbers(entry.current ?? entry.requested ?? "");
+  const to = versionNumbers(upgradeTarget(entry));
+  if (!from.length || !to.length) return true;
+  // Date-numbered releases (2025.12 → 2026.1) have no major versions.
+  if (from[0] >= 1900 && to[0] >= 1900) return false;
+  if (from[0] !== to[0]) return true;
+  const minorCounts = from[0] === 0 || MINOR_IS_MAJOR.has(entry.name.split(":").pop() ?? entry.name);
+  return minorCounts && from[1] !== undefined && to[1] !== undefined && from[1] !== to[1];
+}
+
 /** The home directory: as reported, or else from the mise config dir (`~/.config/mise`). */
 export function homeFrom(env: { home: string | null; miseConfigDir: string }): string {
   return env.home ?? env.miseConfigDir.replace(/[\\/]\.config[\\/]mise$/, "");

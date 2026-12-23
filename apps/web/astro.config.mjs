@@ -36,6 +36,9 @@ const externalLinksInNewTab = () => ({
   }
 });
 
+// The app's version, so the docs footer follows each release.
+const { version } = JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8'));
+
 export default defineConfig({
   site: 'https://powermise.pages.dev',
   markdown: {
@@ -63,11 +66,18 @@ export default defineConfig({
       // The same icon as the landing page (src/pages/index.astro).
       favicon: '/favicon.ico',
       disable404Route: true,
+      // The picture shown when a docs page is shared (scripts/og-image.html).
+      head: [
+        { tag: 'meta', attrs: { property: 'og:image', content: 'https://powermise.pages.dev/og.png' } },
+        { tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
+        { tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },
+        { tag: 'meta', attrs: { property: 'og:image:alt', content: 'powermise, an unofficial desktop companion for mise' } }
+      ],
       customCss: ['./src/styles/docs.css'],
       plugins: [
         starlightThemeBlack({
           navLinks: [{ label: 'GitHub', link: 'https://github.com/frankievalentine/powermise' }],
-          footerText: 'powermise v0.1.0'
+          footerText: `powermise v${version}`
         })
       ],
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/frankievalentine/powermise' }],

@@ -69,16 +69,19 @@ export function activationCommand(
     .pop()!;
   const local = platform !== "win32" && !!misePath && /[\\/]\.local[\\/]bin[\\/]mise$/.test(misePath);
   const mise = local ? "~/.local/bin/mise" : "mise";
+  // The line break first keeps it off the end of a file that lacks one.
+  const append = (line: string, file: string) => `printf '\\n%s\\n' '${line}' >> ${file}`;
   const once = (line: string, file: string) =>
-    `grep -qxF '${line}' ${file} 2>/dev/null || echo '${line}' >> ${file}`;
+    `grep -qxF '${line}' ${file} 2>/dev/null || ${append(line, file)}`;
 
   if (name.includes("pwsh") || name.includes("powershell")) {
     const line = "(&mise activate pwsh) | Out-String | Invoke-Expression";
     return {
       shell: "PowerShell",
-      file: "$PROFILE",
+      file: "$PROFILE.CurrentUserAllHosts",
       prompt: "PS>",
-      command: `if (-not (Test-Path $PROFILE)) { New-Item -ItemType File -Path $PROFILE -Force | Out-Null }; $line = '${line}'; if (-not (Select-String -Path $PROFILE -SimpleMatch $line -Quiet)) { Add-Content $PROFILE $line }`,
+      // Every host's profile, so VS Code's terminal has it too.
+      command: `$file = $PROFILE.CurrentUserAllHosts; if (-not (Test-Path $file)) { New-Item -ItemType File -Path $file -Force | Out-Null }; $line = '${line}'; if (-not (Select-String -Path $file -SimpleMatch $line -Quiet)) { Add-Content $file ('', $line) }`,
       note: "Windows PowerShell 5.1 picks up changes at the next prompt; PowerShell 7 and newer switch versions as soon as you change folders.",
     };
   }
@@ -98,7 +101,7 @@ export function activationCommand(
       shell: "fish",
       file,
       prompt: "$",
-      command: `mkdir -p ~/.config/fish; grep -qxF '${line}' ${file} 2>/dev/null; or echo '${line}' >> ${file}`,
+      command: `mkdir -p ~/.config/fish; grep -qxF '${line}' ${file} 2>/dev/null; or ${append(line, file)}`,
       note: "If fish came from Homebrew, mise may already turn itself on there; open a new window first to check.",
     };
   }

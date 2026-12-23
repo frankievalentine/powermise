@@ -1,0 +1,92 @@
+[
+  {
+    "name": "build",
+    "aliases": [],
+    "tags": [],
+    "description": "Build it",
+    "source": "/Users/demo/code/app/mise.toml",
+    "config_sources": [
+      "/Users/demo/code/app/mise.toml"
+    ],
+    "depends": [],
+    "daemons": null,
+    "secrets": [],
+    "depends_post": [],
+    "wait_for": [],
+    "env": [],
+    "dir": "/Users/demo/code/app",
+    "hide": false,
+    "global": false,
+    "raw": false,
+    "interactive": false,
+    "sources": [],
+    "outputs": [],
+    "cache": {
+      "enabled": false,
+      "audit": false,
+      "sandbox": false,
+      "env": [],
+      "command_inputs": []
+    },
+    "shell": null,
+    "skip_if": null,
+    "lock": null,
+    "retry": null,
+    "quiet": false,
+    "silent": false,
+    "tools": {},
+    "usage": "",
+    "timeout": null,
+    "run": [
+      "echo build"
+    ],
+    "args": [],
+    "file": null,
+    "history": null
+  },
+  {
+    "name": "deploy",
+    "aliases": [],
+    "tags": [],
+    "description": "Deploy",
+    "source": "/Users/demo/code/app/mise.toml",
+    "config_sources": [
+      "/Users/demo/code/app/mise.toml"
+    ],
+    "depends": [],
+    "daemons": null,
+    "secrets": [],
+    "depends_post": [],
+    "wait_for": [],
+    "env": [],
+    "dir": "/Users/demo/code/app",
+    "hide": false,
+    "global": false,
+    "raw": false,
+    "interactive": false,
+    "sources": [],
+    "outputs": [],
+    "cache": {
+      "enabled": false,
+      "audit": false,
+      "sandbox": false,
+      "env": [],
+      "command_inputs": []
+    },
+    "shell": null,
+    "skip_if": null,
+    "lock": null,
+    "retry": null,
+    "quiet": false,
+    "silent": false,
+    "tools": {},
+    "usage": "arg \"<env>\" help=\"Target\" {\n  choices \"staging\" \"prod\"\n}\nflag \"--dry-run\" help=\"Preview only\"\n",
+    "timeout": null,
+    "run": [
+      "echo deploy {{usage.env}}"
+    ],
+    "args": [],
+    "file": null,
+    "history": null
+  }
+]

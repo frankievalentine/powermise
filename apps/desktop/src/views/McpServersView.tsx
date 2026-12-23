@@ -155,20 +155,20 @@ export function McpServersView({ context, query }: { context: AppContext; query:
               server.title
             )}
             {custom.has(server.id) && <span className="badge">Added by you</span>}
+            <span className="quiet-detail">
+              {mcpRunsAs(server)}
+              {server.tool && (
+                <>
+                  {" · "}
+                  <span className="mono">
+                    {server.tool}@{server.version}
+                  </span>
+                </>
+              )}
+            </span>
           </div>
           <div className="row-subtitle" style={{ whiteSpace: "normal" }}>
             {server.description}
-          </div>
-          <div className="row-subtitle">
-            {mcpRunsAs(server)}
-            {server.tool && (
-              <>
-                {" · "}
-                <span className="mono">
-                  {server.tool}@{server.version}
-                </span>
-              </>
-            )}
           </div>
           {shown.length > 0 && (
             <div className="chip-row mcp-agent-chips" role="group" aria-label={`Agents ${server.title} is on for`}>

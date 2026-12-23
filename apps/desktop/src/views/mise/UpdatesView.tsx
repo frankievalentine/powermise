@@ -1,8 +1,9 @@
+import type { ReactNode } from "react";
 import { CheckCircle2, Folder, Loader2 } from "lucide-react";
 import { api, type OutdatedTool } from "../../api";
 import type { AppContext } from "../../App";
 import { useAsync } from "../../hooks";
-import { homeFrom, sourceLabel, upgradeTarget } from "../../mise";
+import { homeFrom, isMajorUpgrade, sourceLabel, upgradeTarget } from "../../mise";
 import { Monogram, Switch } from "../../components/ui";
 import { MyToolsTabs } from "../../components/SectionTabs";
 
@@ -34,6 +35,33 @@ export function UpdatesView({ context }: { context: AppContext }) {
     return setting ? [{ ...item, on: setting.value === true }] : [];
   });
   const projects = projectUpdates.data ?? [];
+  const routine = entries.filter((entry) => !isMajorUpgrade(entry));
+  const major = entries.filter(isMajorUpgrade);
+
+  const upgradeOne = (entry: OutdatedTool) =>
+    run({
+      action: { kind: "upgrade", tools: [entry.name] },
+      title: `Upgrade ${entry.name}?`,
+      description: `${change(entry)}.${isMajorUpgrade(entry) ? " This is a major version, so check that your projects and scripts work with it. Projects that ask for their own version keep it." : ""}`,
+      verb: "Upgrade",
+    });
+  const globalSource = (entry: OutdatedTool) =>
+    entry.source
+      ? sourceLabel(
+          { version: entry.current ?? "", install_path: "", installed: true, active: true, source: entry.source },
+          env.miseConfigDir,
+          home,
+        )
+      : "Installed";
+  const globalRow = (entry: OutdatedTool) => (
+    <UpdateRow
+      key={entry.name}
+      entry={entry}
+      note={`${globalSource(entry)}${pinned(entry) ? " · pinned — the config will be updated" : ""}`}
+      onOpen={() => navigate({ kind: "tool", name: entry.name })}
+      onUpgrade={() => upgradeOne(entry)}
+    />
+  );
 
   return (
     <div className="content">
@@ -47,21 +75,19 @@ export function UpdatesView({ context }: { context: AppContext }) {
               the config file that asked for it.
             </p>
           </div>
-          {entries.length > 1 && (
+          {routine.length > 0 && (
             <button
               className="button primary large"
               onClick={() =>
                 run({
-                  action: { kind: "upgrade", tool: null },
-                  title: `Upgrade ${entries.length} global tools?`,
-                  description: entries
-                    .map((entry) => `${entry.name} → ${upgradeTarget(entry)}`)
-                    .join(", "),
-                  verb: "Upgrade All",
+                  action: { kind: "upgrade", tools: routine.map((entry) => entry.name) },
+                  title: routine.length === 1 ? `Upgrade ${routine[0].name}?` : `Upgrade ${routine.length} tools?`,
+                  description: `${routine.map(change).join(", ")}.${major.length ? " Major versions are left as they are." : ""}`,
+                  verb: "Upgrade",
                 })
               }
             >
-              Upgrade All
+              Upgrade {routine.length} {routine.length === 1 ? "Tool" : "Tools"}
             </button>
           )}
         </div>
@@ -83,108 +109,69 @@ export function UpdatesView({ context }: { context: AppContext }) {
           </div>
         )}
 
-        {entries.length > 0 && (projects.length > 0 || autoSettings.length > 0) && (
-          <h2 className="section-title" style={{ marginTop: 6 }}>
-            Global tools
-          </h2>
+        {routine.length > 0 && (
+          <section className="section">
+            <h2 className="section-title">Routine updates</h2>
+            <div className="list">{routine.map(globalRow)}</div>
+          </section>
         )}
-        {entries.length > 0 && (
-          <div className="list">
-            {entries.map((entry) => {
-              const target = upgradeTarget(entry);
-              return (
-                <div className="list-row" key={entry.name}>
+        {major.length > 0 && (
+          <section className="section">
+            <h2 className="section-title">Major versions</h2>
+            <p className="section-note">
+              These can change how your projects and scripts behave, so you upgrade them one at a time.
+            </p>
+            <div className="list">{major.map(globalRow)}</div>
+          </section>
+        )}
+        {projects.map((project) => {
+          const all = Object.values(project.outdated).sort(
+            (a, b) => Number(isMajorUpgrade(a)) - Number(isMajorUpgrade(b)) || a.name.localeCompare(b.name),
+          );
+          const safe = all.filter((entry) => !isMajorUpgrade(entry));
+          return (
+            <section className="section" key={project.path}>
+              <div className="section-heading-row">
+                <h2 className="section-title">
+                  <Folder size={14} aria-hidden /> {project.name}
+                </h2>
+                {safe.length > 1 && (
                   <button
-                    className="row-link"
-                    onClick={() => navigate({ kind: "tool", name: entry.name })}
-                    aria-label={`Open ${entry.name}`}
+                    className="button"
+                    onClick={() =>
+                      run({
+                        action: { kind: "upgradeProject", project: project.path, tools: safe.map((entry) => entry.name) },
+                        title: `Upgrade ${safe.length} tools in ${project.name}?`,
+                        description: `${safe.map(change).join(", ")}. mise updates ${project.name}’s own config to match. Your global tools aren’t touched.`,
+                        verb: "Upgrade",
+                      })
+                    }
                   >
-                    <Monogram id={entry.name} title={entry.name} size={30} />
+                    Upgrade {safe.length} Tools
                   </button>
-                  <div className="row-main">
-                    <div className="row-title">{entry.name}</div>
-                    <div className="row-subtitle">
-                      {entry.source
-                        ? sourceLabel(
-                            {
-                              version: entry.current ?? "",
-                              install_path: "",
-                              installed: true,
-                              active: true,
-                              source: entry.source,
-                            },
-                            env.miseConfigDir,
-                            home,
-                          )
-                        : "Installed"}
-                      {entry.bump && entry.requested === entry.current && " · pinned — the config will be updated"}
-                    </div>
-                  </div>
-                  <div className="row-trailing">
-                    <span className="mono">{entry.current ?? "missing"}</span>
-                    <span aria-hidden>→</span>
-                    <span className="mono version-pill accent">{target}</span>
-                    <button
-                      className="button"
-                      onClick={() =>
-                        run({
-                          action: { kind: "upgrade", tool: entry.name },
-                          title: `Upgrade ${entry.name}?`,
-                          description: `${entry.name} ${entry.current ?? ""} → ${target}.`,
-                          verb: "Upgrade",
-                        })
-                      }
-                    >
-                      Upgrade
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-        {projects.map((project) => (
-          <section className="section" key={project.path}>
-            <div className="section-heading-row">
-              <h2 className="section-title">
-                <Folder size={14} aria-hidden /> {project.name}
-              </h2>
-              {Object.keys(project.outdated).length > 1 && (
-                <button
-                  className="button"
-                  onClick={() =>
-                    run({
-                      action: { kind: "upgradeProject", project: project.path, tool: null },
-                      title: `Upgrade ${project.name}’s tools?`,
-                      description: `mise upgrades what ${project.name}’s own config asks for and updates that config to match. Your global tools aren’t touched.`,
-                      verb: "Upgrade All",
-                    })
-                  }
-                >
-                  Upgrade All
-                </button>
-              )}
-            </div>
-            <div className="list">
-              {Object.values(project.outdated)
-                .sort((a, b) => a.name.localeCompare(b.name))
-                .map((entry) => (
-                  <ProjectUpdateRow
+                )}
+              </div>
+              <div className="list">
+                {all.map((entry) => (
+                  <UpdateRow
                     key={entry.name}
                     entry={entry}
+                    note={pinned(entry) ? "Pinned — the project’s config will be updated" : null}
+                    badge={isMajorUpgrade(entry) ? <span className="badge">Major version</span> : null}
                     onUpgrade={() =>
                       run({
-                        action: { kind: "upgradeProject", project: project.path, tool: entry.name },
+                        action: { kind: "upgradeProject", project: project.path, tools: [entry.name] },
                         title: `Upgrade ${entry.name} in ${project.name}?`,
-                        description: `${entry.name} ${entry.current ?? ""} → ${upgradeTarget(entry)}, in ${project.name}’s config.`,
+                        description: `${change(entry)}, in ${project.name}’s config.${isMajorUpgrade(entry) ? " This is a major version, so check that the project works with it." : ""}`,
                         verb: "Upgrade",
                       })
                     }
                   />
                 ))}
-            </div>
-          </section>
-        ))}
+              </div>
+            </section>
+          );
+        })}
 
         {settings.data && autoSettings.length === 0 && (
           <section className="section">
@@ -230,17 +217,41 @@ export function UpdatesView({ context }: { context: AppContext }) {
   );
 }
 
-function ProjectUpdateRow({ entry, onUpgrade }: { entry: OutdatedTool; onUpgrade: () => void }) {
+/** An exact version in the config, which upgrading rewrites. */
+const pinned = (entry: OutdatedTool) => !!entry.bump && entry.requested === entry.current;
+
+const change = (entry: OutdatedTool) =>
+  `${entry.name} ${entry.current ? `${entry.current} → ` : ""}${upgradeTarget(entry)}`;
+
+function UpdateRow({
+  entry,
+  note,
+  badge,
+  onOpen,
+  onUpgrade,
+}: {
+  entry: OutdatedTool;
+  note: string | null;
+  badge?: ReactNode;
+  onOpen?: () => void;
+  onUpgrade: () => void;
+}) {
+  const icon = <Monogram id={entry.name} title={entry.name} size={30} />;
   return (
     <div className="list-row">
-      <Monogram id={entry.name} title={entry.name} size={30} />
+      {onOpen ? (
+        <button className="row-link" onClick={onOpen} aria-label={`Open ${entry.name}`}>
+          {icon}
+        </button>
+      ) : (
+        icon
+      )}
       <div className="row-main">
         <div className="row-title">{entry.name}</div>
-        {entry.bump && entry.requested === entry.current && (
-          <div className="row-subtitle">Pinned — the project’s config will be updated</div>
-        )}
+        {note && <div className="row-subtitle">{note}</div>}
       </div>
       <div className="row-trailing">
+        {badge}
         <span className="mono">{entry.current ?? "missing"}</span>
         <span aria-hidden>→</span>
         <span className="mono version-pill accent">{upgradeTarget(entry)}</span>

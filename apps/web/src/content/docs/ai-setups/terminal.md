@@ -33,7 +33,7 @@ ripgrep = "15.2.0"
 "brew-cask:claude" = "latest"
 ```
 
-(That's on a Mac, with the Claude Desktop harness picked: the Claude app comes
+(That's on a Mac, with the Claude Desktop agent picked: the Claude app comes
 from Homebrew Cask. On Linux, packages like git come from apt instead.)
 
 mise always reads files in `conf.d`, so there's no environment to switch on:
@@ -59,7 +59,7 @@ Windows.) It isn't all of `/opt/homebrew/bin`, which would also put Homebrew's
 copies of the formulas' dependencies — its `python3` or `node` — ahead of your
 mise tools. Casks are apps, so they need nothing on `PATH`.
 
-The setup itself — which harnesses you picked — is saved separately, in
+The setup itself — which agents you picked — is saved separately, in
 `~/.config/powermise/selections/<name>.toml`.
 
 ## Apply it
@@ -136,7 +136,7 @@ setup editor's **Preview for** menu shows each one.
   point at.
 - Its own folder, `~/.config/powermise/`: saved setups and app state.
 
-It never edits your own mise config files, and it never runs mise with
+Applying a setup doesn't edit your own mise config files, and powermise never runs mise with
 `MISE_YES`, which would make mise trust configs on its own.
 
 ## Plugins

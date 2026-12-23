@@ -1,0 +1,65 @@
+{
+  "host": [],
+  "secrets": [],
+  "packages": {
+    "brew": {
+      "available": true,
+      "packages": [
+        {
+          "package": "hello",
+          "requested_version": "latest",
+          "desired_state": "present",
+          "state": "missing",
+          "installed_version": ""
+        }
+      ]
+    }
+  },
+  "accounts": [],
+  "files": [],
+  "services": [],
+  "user_services": [],
+  "firewall": [],
+  "compose": [],
+  "repos": [],
+  "dotfiles": {
+    "files": [],
+    "edits": []
+  },
+  "mise_shell_activate": [],
+  "macos_login_items": {
+    "entries": []
+  },
+  "macos_power": {
+    "entries": []
+  },
+  "macos_expect": {
+    "entries": []
+  },
+  "macos_spotlight": {},
+  "macos_defaults": {
+    "entries": []
+  },
+  "launchd": {
+    "agents": []
+  },
+  "launchd_daemons": {
+    "daemons": []
+  },
+  "systemd": {
+    "units": []
+  },
+  "login_shell": null,
+  "tools": [
+    {
+      "tool": "jq",
+      "requested_version": "1.7.1",
+      "resolved_version": "1.7.1",
+      "state": "installed",
+      "installed": true
+    }
+  ],
+  "plugin_deps": [],
+  "last_applied": null,
+  "first_run_grant": null
+}

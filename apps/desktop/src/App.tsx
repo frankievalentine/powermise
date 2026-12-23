@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { MotionConfig, motion } from "motion/react";
 import {
   AlertTriangle,
@@ -9,6 +9,7 @@ import {
   Folder,
   HeartPulse,
   History,
+  Import as ImportIcon,
   House,
   Layers,
   Plus,
@@ -37,6 +38,8 @@ import appIcon from "../src-tauri/icons/128x128@2x.png";
 import { healthSummary, systemIssues } from "./health";
 import { SidebarUpdate, checkForAppUpdate } from "./components/AppUpdate";
 import { RunSheet, type RunRequest } from "./components/RunSheet";
+import { pendingImports } from "./components/machine";
+import { useAsync } from "./hooks";
 import { CommandPalette } from "./components/CommandPalette";
 import { PlatformSwitcher, WindowChrome } from "./components/WindowChrome";
 import { hasPrimaryModifier, shortcutLabel, usePlatform } from "./platform";
@@ -56,7 +59,7 @@ import { HealthView } from "./views/mise/HealthView";
 import { SettingsView } from "./views/mise/SettingsView";
 import { MachineView } from "./views/mise/MachineView";
 import { MacosSettingsView } from "./views/mise/MacosSettingsView";
-import { WelcomeView, hasBeenWelcomed } from "./views/mise/WelcomeView";
+import { WelcomeView, hasBeenWelcomed, openFromWelcome } from "./views/mise/WelcomeView";
 import { HomeView } from "./views/HomeView";
 import { ActivityView } from "./views/mise/ActivityView";
 import { ProjectView } from "./views/mise/ProjectView";
@@ -149,7 +152,7 @@ const SEARCH_PLACEHOLDER: Partial<Record<Route["kind"], string>> = {
   discover: "Search 1,000+ tools",
   settings: "Search settings",
   "macos-settings": "Search macOS settings",
-  harnesses: "Search harnesses",
+  harnesses: "Search AI agents",
   mcp: "Search MCP servers",
   integrations: "Search plugins",
   skills: "Search skills",
@@ -263,6 +266,7 @@ export default function App({ initialRoute }: { initialRoute?: Route }) {
       .systemChecks()
       .then(setSystemChecks)
       .catch(() => setSystemChecks([]));
+    api.miseInfo().then(setMiseInfo).catch(() => setMiseInfo(null));
     try {
       setDoctor(await api.doctor());
       setDoctorError(null);
@@ -274,7 +278,6 @@ export default function App({ initialRoute }: { initialRoute?: Route }) {
   // mise state reloads at start and after every finished change.
   useEffect(() => {
     void reloadDoctor();
-    api.miseInfo().then(setMiseInfo).catch(() => setMiseInfo(null));
     Promise.all([api.installed(), api.outdated()])
       .then(([tools, report]) => {
         setInventory(tools);
@@ -294,6 +297,24 @@ export default function App({ initialRoute }: { initialRoute?: Route }) {
       stop.then((unlisten) => unlisten());
     };
   }, []);
+
+  // Installed mise by hand, then came back to this window? Look again.
+  const missing = !!env && !env.misePath;
+  useEffect(() => {
+    if (!missing) return;
+    const check = () => {
+      api
+        .environment()
+        .then((next) => {
+          if (!next.misePath) return;
+          setEnv(next);
+          setRevision((value) => value + 1);
+        })
+        .catch(() => undefined);
+    };
+    window.addEventListener("focus", check);
+    return () => window.removeEventListener("focus", check);
+  }, [missing]);
 
   const navigate = useCallback((next: Route) => {
     setQuery("");
@@ -388,6 +409,16 @@ export default function App({ initialRoute }: { initialRoute?: Route }) {
     [env, catalog, selections, projects, refreshProjects, addProject, mise, navigate, refreshSelections, platform],
   );
 
+  // The first launch: Welcome fills the window, without the sidebar and
+  // toolbar, until it's done or skipped; then the app opens out of it.
+  const onboarding = route.kind === "welcome" && !hasBeenWelcomed() && !document.body.classList.contains("embedded");
+  const windowRef = useRef<HTMLDivElement>(null);
+  const wasOnboarding = useRef(onboarding);
+  useLayoutEffect(() => {
+    if (wasOnboarding.current && !onboarding && windowRef.current) openFromWelcome(windowRef.current);
+    wasOnboarding.current = onboarding;
+  }, [onboarding]);
+
   if (error) {
     return (
       <div className="empty" style={{ paddingTop: 120 }}>
@@ -399,15 +430,11 @@ export default function App({ initialRoute }: { initialRoute?: Route }) {
   }
   if (!context) return null;
 
-  // The first launch: Welcome fills the window, without the sidebar and
-  // toolbar, until it's done or skipped.
-  const onboarding = route.kind === "welcome" && !hasBeenWelcomed() && !document.body.classList.contains("embedded");
-
   return (
     <MotionConfig reducedMotion="user">
       <div className="app-frame">
         <WindowChrome />
-        <div className={`window${onboarding ? " onboarding" : ""}`}>
+        <div className={`window${onboarding ? " onboarding" : ""}`} ref={windowRef}>
           {!onboarding && <Sidebar route={route} root={history[0]} context={context} />}
           <main className="main">
             {onboarding ? (
@@ -476,10 +503,10 @@ export default function App({ initialRoute }: { initialRoute?: Route }) {
             </motion.div>
           </main>
         </div>
+        <PlatformSwitcher />
       </div>
       <RunSheet request={runRequest} onClose={() => setRunRequest(null)} />
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} context={context} setQuery={setQuery} />
-      <PlatformSwitcher />
     </MotionConfig>
   );
 }
@@ -513,7 +540,7 @@ function toolbarTitle(route: Route, context: AppContext): string {
     case "project":
       return route.path.split(/[\\/]/).filter(Boolean).pop() ?? route.path;
     case "harnesses":
-      return "Harnesses";
+      return "AI Agents";
     case "harness":
       return context.catalog.harnessById.get(route.id)?.title ?? route.id;
     case "mcp":
@@ -607,8 +634,16 @@ function Sidebar({ route, root, context }: { route: Route; root: Route; context:
   const installedCount = Object.keys(mise.inventory ?? {}).length;
   const updateCount = Object.keys(mise.outdated ?? {}).length;
   const health = healthSummary(mise.info, mise.doctor, mise.shellConflicts, systemIssues(mise.systemChecks));
+  // Import has its own row while another version manager still has something
+  // to bring over; after that it's a button in This Computer.
+  const imports = useAsync(
+    () => (env.misePath ? api.detectImports() : Promise.resolve([])),
+    [mise.revision, env.misePath],
+  );
+  const importCount = mise.inventory ? pendingImports(context, imports.data ?? []).length : 0;
   // Detail pages keep the section they were opened from highlighted.
-  const isActive = (...kinds: Route["kind"][]) => kinds.includes(root.kind);
+  const isActive = (...kinds: Route["kind"][]) =>
+    kinds.includes(importCount && route.kind === "import" ? "import" : root.kind);
 
   const item = (
     kinds: Route["kind"][],
@@ -648,6 +683,7 @@ function Sidebar({ route, root, context }: { route: Route; root: Route; context:
             ),
           )}
           {item(["discover"], "Discover", Compass)}
+          {importCount > 0 && item(["import"], "Import", ImportIcon)}
         </div>
 
         <div className="sidebar-section">
@@ -715,7 +751,7 @@ function Sidebar({ route, root, context }: { route: Route; root: Route; context:
         </div>
       </div>
       <div className="sidebar-section sidebar-bottom">
-        {item(["machine", "macos-settings", "import"], "This Computer", MonitorCog)}
+        {item(["machine", "macos-settings"], "This Computer", MonitorCog)}
         {item(
           ["health"],
           "Health",

@@ -325,7 +325,7 @@
 
 .demo-steps {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 0.5rem;
   margin: 0;
   padding: 0;
@@ -363,9 +363,14 @@
   text-overflow: ellipsis;
 }
 
-@container (min-width: 84rem) {
-  .demo-steps {
-    grid-template-columns: repeat(10, minmax(0, 1fr));
+/* One row while the names fit; the numbers go first. */
+@container (max-width: 56rem) {
+  .demo-step__index {
+    display: none;
+  }
+
+  .demo-step__tab {
+    justify-content: center;
   }
 }
 
@@ -373,11 +378,9 @@
   .demo-steps {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-}
 
-@container (max-width: 17rem) {
-  .demo-step__index {
-    display: none;
+  .demo-step:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 }
 
@@ -433,20 +436,6 @@
 }
 
 /* The hero's demo button says what a phone gets: the tour, not the live app. */
-.hero-demo-phone {
-  display: none;
-}
-
-@media (max-width: 639px) {
-  .hero-demo-wide {
-    display: none;
-  }
-
-  .hero-demo-phone {
-    display: inline;
-  }
-}
-
 /* Phones: the app tour's screenshots to swipe through, instead of the live
    app (AppDemo.astro doesn't load it there). */
 .demo-gallery {
@@ -655,38 +644,243 @@
   }
 }
 
-/* ---------- Principles ---------- */
+/* ---------- How it works ----------
+   Promises to pick from beside a diagram that plays each one out
+   (Principles.astro). */
 
-.principles__list {
+.flow {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 2rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr);
+  gap: 1.5rem;
+  align-items: stretch;
   margin: 2rem 0 1.5rem;
-  padding: 0;
-  list-style: none;
 }
 
-.principle__index {
-  color: var(--pm-accent);
-  font: 500 0.75rem/1 var(--pm-font-mono);
+.flow__scenes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
 }
 
-.principle h3 {
-  margin: 0.8rem 0 0;
+.flow__scene {
+  display: grid;
+  flex: 1;
+  align-content: center;
+  gap: 0.4rem;
+  padding: 1.1rem 1.25rem;
+  border: 1px solid transparent;
+  border-radius: var(--pm-radius-md);
+  background: transparent;
+  color: var(--pm-ink-soft);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 160ms, border-color 160ms;
+}
+
+.flow__scene strong {
+  color: var(--pm-ink);
   font-family: var(--pm-font-display);
-  font-size: 1.2rem;
+  font-size: 1.15rem;
   letter-spacing: -0.015em;
 }
 
-.principle p {
-  margin: 0.5rem 0 0;
+.flow__scene span {
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.flow__scene:hover {
+  border-color: var(--pm-line);
+}
+
+.flow__scene[aria-pressed='true'] {
+  border-color: var(--pm-line-strong);
+  background: var(--pm-panel);
+}
+
+.flow__panel {
+  display: grid;
+  /* Every promise's steps share one place, so the panel keeps its size. */
+  grid-template-rows: auto 1fr;
+  overflow: hidden;
+  border: 1px solid var(--pm-line);
+  border-radius: var(--pm-radius-lg);
+  background: var(--pm-bg-soft);
+}
+
+.flow__diagram {
+  position: relative;
+  height: 17rem;
+  border-bottom: 1px solid var(--pm-line);
+}
+
+.flow__diagram svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.flow__diagram path {
+  fill: none;
+  stroke: var(--pm-line-strong);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+/* powermise reads a project's config itself only before you trust it. */
+.flow__diagram path.is-direct {
+  opacity: 0;
+}
+
+.flow__diagram path.is-active,
+.flow__diagram path.is-back {
+  opacity: 1;
+  stroke: var(--pm-accent);
+  stroke-width: 2;
+  stroke-dasharray: 6 6;
+  animation: flow-along 0.7s linear infinite;
+}
+
+.flow__diagram path.is-back {
+  animation-direction: reverse;
+}
+
+@keyframes flow-along {
+  to {
+    stroke-dashoffset: -12;
+  }
+}
+
+.flow__part {
+  position: absolute;
+  display: grid;
+  gap: 0.2rem;
+  place-content: center;
+  width: 28%;
+  min-height: 3.6rem;
+  padding: 0.5rem;
+  border: 1px solid var(--pm-line-strong);
+  border-radius: var(--pm-radius-md);
+  background: var(--pm-panel);
   color: var(--pm-ink-soft);
-  line-height: 1.55;
+  font-size: 0.92rem;
+  line-height: 1.25;
+  text-align: center;
+  transform: translate(-50%, -50%);
+  transition: border-color 200ms, color 200ms, opacity 200ms;
+}
+
+.flow__part--app { left: 17%; top: 22%; }
+.flow__part--terminal { left: 17%; top: 78%; }
+.flow__part--mise { left: 50%; top: 50%; width: 20%; font-weight: 700; }
+.flow__part--config { left: 83%; top: 22%; }
+.flow__part--tools { left: 83%; top: 78%; }
+
+.flow__part code {
+  overflow-wrap: anywhere;
+  color: var(--pm-accent);
+  font-family: var(--pm-font-mono);
+  font-size: 0.78rem;
+}
+
+.flow__part code:empty {
+  display: none;
+}
+
+.flow__part.is-active {
+  border-color: var(--pm-accent);
+  color: var(--pm-ink);
+}
+
+.flow__part.is-closed {
+  border-style: dashed;
+  color: var(--pm-ink-faint);
+}
+
+.flow__steps {
+  display: grid;
+  grid-area: 2 / 1;
+  align-content: start;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0.75rem;
+  list-style: none;
+}
+
+.flow__steps[hidden] {
+  visibility: hidden;
+}
+
+.flow__steps button {
+  display: flex;
+  gap: 0.7rem;
+  width: 100%;
+  height: 100%;
+  padding: 0.7rem 0.75rem;
+  border: 0;
+  border-radius: var(--pm-radius-sm);
+  background: transparent;
+  color: var(--pm-ink-soft);
+  font: inherit;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  text-align: left;
+  cursor: pointer;
+}
+
+.flow__steps button:hover,
+.flow__steps button[aria-current='step'] {
+  background: var(--pm-panel-raised);
+  color: var(--pm-ink);
+}
+
+.flow__number {
+  flex: none;
+  color: var(--pm-ink-faint);
+  font: 500 0.78rem/1.7 var(--pm-font-mono);
+}
+
+.flow__steps button[aria-current='step'] .flow__number {
+  color: var(--pm-accent);
+}
+
+.flow__text code {
+  display: block;
+  margin-top: 0.25rem;
+  overflow-wrap: anywhere;
+  color: var(--pm-ink);
+  font-family: var(--pm-font-mono);
+  font-size: 0.82rem;
 }
 
 @media (max-width: 899px) {
-  .principles__list {
-    grid-template-columns: 1fr;
+  .flow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 559px) {
+  .flow__steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .flow__part {
+    width: 31%;
+    padding: 0.4rem 0.25rem;
+    font-size: 0.82rem;
+  }
+
+  .flow__part code {
+    font-size: 0.68rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flow__diagram path {
+    animation: none !important;
   }
 }
 

@@ -451,8 +451,8 @@ export type MiseAction =
   | { kind: "useGlobal"; tool: string; version: string }
   | { kind: "unuseGlobal"; tool: string }
   | { kind: "uninstall"; tool: string; version: string }
-  | { kind: "upgrade"; tool: string | null }
-  | { kind: "upgradeProject"; project: string; tool: string | null }
+  | { kind: "upgrade"; tools: string[] }
+  | { kind: "upgradeProject"; project: string; tools: string[] }
   | { kind: "selfUpdate" }
   | { kind: "updateMiseWithManager" }
   | { kind: "installProject"; project: string }
@@ -477,7 +477,12 @@ export type MiseAction =
   | { kind: "useGlobalMany"; tools: [string, string][] }
   /** `[tool_alias] <tool> = "core:<tool>"`: mise's built-in installer over a same-named plugin. */
   | { kind: "useCoreInstaller"; tool: string }
-  | { kind: "importDryRun"; tools: [string, string][]; packages: string[] }
+  | {
+      kind: "importDryRun";
+      versions: [ImportSource, string, boolean][];
+      tools: [string, string][];
+      packages: string[];
+    }
   | {
       kind: "applyImport";
       versions: [ImportSource, string, boolean][];
@@ -671,6 +676,15 @@ export interface SystemCheck {
   fix: { label: string; command: string; terminal: boolean } | null;
 }
 
+/** Whether new terminal windows have mise on, and what turning it on adds
+ *  (src-tauri/src/shell.rs). */
+export interface ShellSetup {
+  shell: string;
+  on: boolean;
+  /** Empty when it's on, or when powermise doesn't edit this shell's files. */
+  additions: { file: string; line: string }[];
+}
+
 /** A tool macOS ships an old version of, and the newer one mise can put
  *  ahead of it (src-tauri/src/newer_tools.rs). */
 export interface NewerTool {
@@ -717,6 +731,12 @@ export interface ToolInfo {
   tool_options: Record<string, unknown>;
   /** `type` is `checksum`, `github_attestations`, `slsa`, …; the rest is detail. */
   security: ({ type: string } & Record<string, unknown>)[];
+}
+
+export interface ProjectMissingTools {
+  path: string;
+  name: string;
+  tools: string[];
 }
 
 export interface ProjectUpdates {
@@ -968,6 +988,10 @@ export const api = {
   detectImports: () => call<DetectedImport[]>("detect_imports"),
   shellConflicts: () => call<ShellConflict[]>("shell_conflicts"),
   systemChecks: () => call<SystemCheck[]>("system_checks"),
+  appleInstallerOpen: () => call<boolean>("apple_installer_open"),
+  shellSetup: () => call<ShellSetup>("shell_setup"),
+  /** Adds the lines `shellSetup` lists to the shell's startup file. */
+  turnOnShell: () => call<ShellSetup>("turn_on_shell"),
   appVersion: () => call<string>("app_version"),
   checkAppUpdate: () => call<AppUpdate | null>("check_app_update"),
   installAppUpdate: () => call<void>("install_app_update"),
@@ -1004,6 +1028,8 @@ export const api = {
   toolInfo: (tool: string) => call<ToolInfo>("tool_info", { tool }),
   backends: () => call<string[]>("backends"),
   projectUpdates: () => call<ProjectUpdates[]>("project_updates"),
+  /** Trusted projects whose own config asks for tools that aren't installed. */
+  projectsMissingTools: () => call<ProjectMissingTools[]>("projects_missing_tools"),
   trustedFolders: () => call<TrustReport>("trusted_folders"),
   pickFolder: () => call<string | null>("pick_folder"),
   describe: (action: MiseAction) => call<string>("describe_action", { action }),

@@ -62,6 +62,27 @@ impl MiseState {
         }
     }
 
+    /// Keeps a change powermise made itself (not by running a command) in
+    /// History.
+    pub(crate) fn record(&self, what: String) {
+        let now = now_ms();
+        if let Ok(mut activity) = self.activity.lock() {
+            activity.push(ActivityEntry {
+                id: self.next_job.fetch_add(1, Ordering::Relaxed) + 1,
+                command: what,
+                started_at: now,
+                finished_at: Some(now),
+                outcome: Some(RunOutcome {
+                    success: true,
+                    code: Some(0),
+                    cancelled: false,
+                }),
+                error: None,
+            });
+        }
+        self.save_activity();
+    }
+
     /// Saves finished commands (the newest [`ACTIVITY_LIMIT`]). Best effort:
     /// a failed save only loses history.
     fn save_activity(&self) {
@@ -232,7 +253,13 @@ pub async fn remote_versions(tool: String) -> CommandResult<Vec<RemoteVersion>> 
 
 #[tauri::command]
 pub async fn doctor() -> CommandResult<Doctor> {
-    blocking(|| client()?.doctor().map_err(message)).await
+    blocking(|| {
+        let mut doctor = client()?.doctor().map_err(message)?;
+        // doctor only knows the shell it runs in, and the app isn't in one.
+        doctor.activated = doctor.activated || crate::shell::is_on();
+        Ok(doctor)
+    })
+    .await
 }
 
 // ---------------------------------------------------------------------------
@@ -258,12 +285,13 @@ pub enum MiseAction {
         tool: String,
         version: String,
     },
+    /// Always the tools you saw and picked, never "everything".
     Upgrade {
-        tool: Option<String>,
+        tools: Vec<String>,
     },
     UpgradeProject {
         project: PathBuf,
-        tool: Option<String>,
+        tools: Vec<String>,
     },
     SelfUpdate,
     /// Updates mise with the package manager that installed it.
@@ -359,8 +387,10 @@ pub enum MiseAction {
         make_default: bool,
     },
     /// Import's dry run: what mise would install for these tools and
-    /// packages, without writing or installing anything.
+    /// packages, and the commands that would link versions and set defaults
+    /// (mise has no dry run for those), without changing anything.
     ImportDryRun {
+        versions: Vec<(ImportSource, String, bool)>,
         tools: Vec<(String, String)>,
         packages: Vec<String>,
     },
@@ -477,8 +507,64 @@ enum Job {
         arguments: Vec<String>,
         display: String,
     },
+    /// Prints lines without running anything.
+    Preview(Vec<String>),
     /// Jobs run one after another, stopping at the first that fails.
     Steps(Vec<Job>),
+}
+
+/// Shown in place of a command when a dry run has none to run.
+const PREVIEW_ONLY: &str = "# Lists the commands Import would run; runs nothing";
+
+/// One step, or several in order; `empty` is the error when there are none.
+fn steps_job(mut steps: Vec<Job>, empty: &str) -> CommandResult<Job> {
+    match steps.len() {
+        0 => Err(empty.into()),
+        1 => Ok(steps.remove(0)),
+        _ => Ok(Job::Steps(steps)),
+    }
+}
+
+/// The commands that bring versions over from other managers, each manager's
+/// default after its links when it's kept.
+fn import_commands(
+    found: &[powermise_mise::DetectedImport],
+    versions: &[(ImportSource, String, bool)],
+) -> CommandResult<Vec<MiseCommand>> {
+    let mut commands = Vec::new();
+    for (source, tool, make_default) in versions {
+        let Some(import) = found
+            .iter()
+            .find(|import| import.source == *source && &import.tool == tool)
+        else {
+            continue;
+        };
+        commands.extend(import.commands());
+        if *make_default && let Some(version) = &import.default_version {
+            commands.push(MiseCommand::use_global(tool, version).map_err(message)?);
+        }
+    }
+    Ok(commands)
+}
+
+/// What other version managers have on this computer now.
+fn found_imports() -> CommandResult<Vec<powermise_mise::DetectedImport>> {
+    let home = home_dir().ok_or("could not determine your home directory")?;
+    let installs = crate::machine::mise_installs_dir();
+    Ok(powermise_mise::detect_imports(&home, installs.as_deref()))
+}
+
+/// What the dry run prints for version-manager picks.
+fn preview_lines(commands: &[MiseCommand]) -> Vec<String> {
+    std::iter::once(
+        "mise has no dry run for linking versions, so these didn't run. Import would run:".into(),
+    )
+    .chain(
+        commands
+            .iter()
+            .map(|command| format!("  {}", command.display())),
+    )
+    .collect()
 }
 
 impl Job {
@@ -486,8 +572,10 @@ impl Job {
         match self {
             Self::Mise(_, command) => command.display(),
             Self::Program { display, .. } => display.clone(),
+            Self::Preview(_) => PREVIEW_ONLY.into(),
             Self::Steps(steps) => steps
                 .iter()
+                .filter(|step| !matches!(step, Self::Preview(_)))
                 .map(Job::display)
                 .collect::<Vec<_>>()
                 .join(" && "),
@@ -501,15 +589,11 @@ impl MiseAction {
             Self::UseGlobal { tool, version } => MiseCommand::use_global(tool, version),
             Self::UnuseGlobal { tool } => MiseCommand::unuse_global(tool),
             Self::Uninstall { tool, version } => MiseCommand::uninstall(tool, version),
-            Self::Upgrade { tool } => match client() {
-                Ok(client) if has_global_scope(&client) => {
-                    MiseCommand::upgrade_global(tool.as_deref())
-                }
-                _ => MiseCommand::upgrade(tool.as_deref()),
+            Self::Upgrade { tools } => match client() {
+                Ok(client) if has_global_scope(&client) => MiseCommand::upgrade_global(tools),
+                _ => MiseCommand::upgrade(tools),
             },
-            Self::UpgradeProject { project, tool } => {
-                MiseCommand::upgrade_project(tool.as_deref(), project)
-            }
+            Self::UpgradeProject { project, tools } => MiseCommand::upgrade_project(tools, project),
             Self::SelfUpdate => Ok(MiseCommand::self_update()),
             Self::InstallProject { project } => Ok(MiseCommand::install_all().in_project(project)),
             Self::TrustProject { project } => Ok(MiseCommand::trust(project)),
@@ -645,26 +729,32 @@ impl MiseAction {
                 ),
             });
         }
-        if let Self::ImportDryRun { tools, packages } = self {
-            let client = client()?;
+        if let Self::ImportDryRun {
+            versions,
+            tools,
+            packages,
+        } = self
+        {
             let mut steps = Vec::new();
             if !tools.is_empty() {
                 steps.push(Job::Mise(
-                    client.clone(),
+                    client()?,
                     MiseCommand::install_specs(tools, true).map_err(message)?,
                 ));
             }
             if !packages.is_empty() {
                 steps.push(Job::Mise(
-                    client,
+                    client()?,
                     MiseCommand::packages_apply(packages, true).map_err(message)?,
                 ));
             }
-            return match steps.len() {
-                0 => Err("nothing to check".into()),
-                1 => Ok(steps.remove(0)),
-                _ => Ok(Job::Steps(steps)),
-            };
+            if !versions.is_empty() {
+                let commands = import_commands(&found_imports()?, versions)?;
+                if !commands.is_empty() {
+                    steps.push(Job::Preview(preview_lines(&commands)));
+                }
+            }
+            return steps_job(steps, "nothing to check");
         }
         if let Self::ApplyImport {
             versions,
@@ -675,29 +765,11 @@ impl MiseAction {
             let client = client()?;
             let mut steps = Vec::new();
             if !versions.is_empty() {
-                let home = home_dir().ok_or("could not determine your home directory")?;
-                let installs = crate::machine::mise_installs_dir();
-                let found = powermise_mise::detect_imports(&home, installs.as_deref());
-                for (source, tool, make_default) in versions {
-                    let Some(import) = found
-                        .iter()
-                        .find(|import| import.source == *source && &import.tool == tool)
-                    else {
-                        continue;
-                    };
-                    steps.extend(
-                        import
-                            .commands()
-                            .into_iter()
-                            .map(|command| Job::Mise(client.clone(), command)),
-                    );
-                    if *make_default && let Some(version) = &import.default_version {
-                        steps.push(Job::Mise(
-                            client.clone(),
-                            MiseCommand::use_global(tool, version).map_err(message)?,
-                        ));
-                    }
-                }
+                steps.extend(
+                    import_commands(&found_imports()?, versions)?
+                        .into_iter()
+                        .map(|command| Job::Mise(client.clone(), command)),
+                );
             }
             if !tools.is_empty() {
                 steps.push(Job::Mise(
@@ -711,11 +783,7 @@ impl MiseAction {
                     MiseCommand::packages_apply(packages, false).map_err(message)?,
                 ));
             }
-            return match steps.len() {
-                0 => Err("nothing to import".into()),
-                1 => Ok(steps.remove(0)),
-                _ => Ok(Job::Steps(steps)),
-            };
+            return steps_job(steps, "nothing to import");
         }
         if let Self::ImportVersions {
             source,
@@ -723,32 +791,13 @@ impl MiseAction {
             make_default,
         } = self
         {
-            let home = home_dir().ok_or("could not determine your home directory")?;
-            let installs = crate::machine::mise_installs_dir();
-            let import = powermise_mise::detect_imports(&home, installs.as_deref())
-                .into_iter()
-                .find(|import| import.source == *source && &import.tool == tool)
-                .ok_or("those versions aren't there anymore")?;
             let client = client()?;
-            let mut steps: Vec<Job> = import
-                .commands()
+            let picked = [(*source, tool.clone(), *make_default)];
+            let steps = import_commands(&found_imports()?, &picked)?
                 .into_iter()
                 .map(|command| Job::Mise(client.clone(), command))
                 .collect();
-            if *make_default && let Some(version) = &import.default_version {
-                steps.push(Job::Mise(
-                    client.clone(),
-                    MiseCommand::use_global(tool, version).map_err(message)?,
-                ));
-            }
-            if steps.is_empty() {
-                return Err("mise already has these versions".into());
-            }
-            return Ok(if steps.len() == 1 {
-                steps.remove(0)
-            } else {
-                Job::Steps(steps)
-            });
+            return steps_job(steps, "mise already has these versions");
         }
         if let Self::ApplySetup { name } = self {
             let client = client()?;
@@ -859,19 +908,12 @@ impl MiseAction {
 /// The exact command line an action runs, for confirmation sheets.
 #[tauri::command]
 pub fn describe_action(action: MiseAction) -> CommandResult<String> {
+    // Named before its installer is found, so Welcome can offer it.
     if let MiseAction::InstallMise { installer } = action {
         return Ok(installer.display());
     }
-    if matches!(
-        action,
-        MiseAction::RelaunchApp { .. }
-            | MiseAction::SystemFix { .. }
-            | MiseAction::UseNewerTools { .. }
-            | MiseAction::ApplyMcp
-    ) {
-        return Ok(action.job()?.display());
-    }
-    Ok(action.command()?.display())
+    // The job that would run, so what's shown can't differ from what runs.
+    Ok(action.job()?.display())
 }
 
 #[derive(Clone, Deserialize, Serialize)]
@@ -979,6 +1021,19 @@ fn run_job(
             let cwd = home_dir().unwrap_or_else(std::env::temp_dir);
             run_program(program, arguments, &cwd, cancel, emit)
         }
+        Job::Preview(lines) => {
+            for text in lines {
+                emit(powermise_mise::OutputLine {
+                    stream: powermise_mise::Stream::Stdout,
+                    text: text.clone(),
+                });
+            }
+            Ok(RunOutcome {
+                success: true,
+                code: Some(0),
+                cancelled: false,
+            })
+        }
         Job::Steps(steps) => {
             let mut last = RunOutcome {
                 success: true,
@@ -986,10 +1041,12 @@ fn run_job(
                 cancelled: false,
             };
             for step in steps {
-                emit(powermise_mise::OutputLine {
-                    stream: powermise_mise::Stream::Stdout,
-                    text: format!("$ {}", step.display()),
-                });
+                if !matches!(step, Job::Preview(_)) {
+                    emit(powermise_mise::OutputLine {
+                        stream: powermise_mise::Stream::Stdout,
+                        text: format!("$ {}", step.display()),
+                    });
+                }
                 last = run_job(step, cancel, emit)?;
                 if !last.success {
                     break;
@@ -1014,4 +1071,103 @@ pub fn activity(state: State<'_, MiseState>) -> CommandResult<Vec<ActivityEntry>
     let mut entries = state.activity.lock().map_err(message)?.clone();
     entries.reverse();
     Ok(entries)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use powermise_mise::{DetectedImport, ImportVersion};
+
+    fn import(source: ImportSource, tool: &str, versions: &[&str]) -> DetectedImport {
+        DetectedImport {
+            source,
+            tool: tool.into(),
+            versions: versions
+                .iter()
+                .map(|version| ImportVersion {
+                    version: (*version).into(),
+                    path: PathBuf::from(format!("/Users/demo/versions/{version}")),
+                    in_mise: false,
+                })
+                .collect(),
+            default_version: versions.last().map(|version| (*version).into()),
+        }
+    }
+
+    fn found() -> Vec<DetectedImport> {
+        vec![
+            import(ImportSource::Nvm, "node", &["18.20.4", "20.11.1"]),
+            import(ImportSource::Rbenv, "ruby", &["3.3.5"]),
+        ]
+    }
+
+    #[test]
+    fn versions_become_link_and_default_commands() {
+        let picks = [
+            (ImportSource::Nvm, "node".to_owned(), true),
+            (ImportSource::Rbenv, "ruby".to_owned(), false),
+        ];
+        let commands: Vec<_> = import_commands(&found(), &picks)
+            .unwrap()
+            .iter()
+            .map(MiseCommand::display)
+            .collect();
+        assert_eq!(
+            commands,
+            [
+                "mise sync node --nvm",
+                "mise use -g node@20.11.1",
+                "mise link ruby@3.3.5 /Users/demo/versions/3.3.5",
+            ]
+        );
+    }
+
+    /// A pick of only version managers still previews, and runs nothing.
+    #[test]
+    fn a_preview_prints_the_commands_and_runs_nothing() {
+        let picks = [(ImportSource::Nvm, "node".to_owned(), true)];
+        let commands = import_commands(&found(), &picks).unwrap();
+        let job = Job::Preview(preview_lines(&commands));
+        assert_eq!(job.display(), PREVIEW_ONLY);
+
+        let printed = std::cell::RefCell::new(Vec::new());
+        let outcome = run_job(&job, &Arc::new(AtomicBool::new(false)), &|line| {
+            printed.borrow_mut().push(line.text);
+        })
+        .unwrap();
+        assert!(outcome.success);
+        assert_eq!(
+            printed.borrow()[1..],
+            ["  mise sync node --nvm", "  mise use -g node@20.11.1"]
+        );
+    }
+
+    /// Actions made of several commands have no single mise command, but the
+    /// confirmation sheet can't start without their text.
+    #[test]
+    fn multi_step_actions_can_be_described() {
+        if client().is_err() {
+            return; // no mise on this computer
+        }
+        let tools = vec![("node".to_owned(), "22.1.0".to_owned())];
+        let packages = vec!["brew:tmux".to_owned()];
+        assert_eq!(
+            describe_action(MiseAction::ImportDryRun {
+                versions: vec![],
+                tools: tools.clone(),
+                packages: packages.clone(),
+            })
+            .unwrap(),
+            "mise install --dry-run node@22.1.0 && mise bootstrap packages apply --dry-run brew:tmux"
+        );
+        assert_eq!(
+            describe_action(MiseAction::ApplyImport {
+                versions: vec![],
+                tools,
+                packages,
+            })
+            .unwrap(),
+            "mise install node@22.1.0 && mise bootstrap packages apply --yes brew:tmux"
+        );
+    }
 }

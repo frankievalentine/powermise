@@ -13,7 +13,7 @@ import type { AppContext } from "../App";
 import { useAsync } from "../hooks";
 import { usePlatform } from "../platform";
 import { SHELL_SETUP_URL, type Activation } from "../health";
-import { isGlobalPath, prettyPath } from "../mise";
+import { isGlobalPath, isNewer, prettyPath } from "../mise";
 import { CommandBlock } from "./ui";
 import { Sheet } from "./Sheet";
 
@@ -286,14 +286,16 @@ export function importTodo(context: AppContext, entry: DetectedImport) {
   const missing = entry.versions.filter((version) => !version.inMise);
   const current = globalVersion(context, entry.tool);
   const offerDefault = !!entry.defaultVersion && current !== entry.defaultVersion;
-  return { missing, current, offerDefault };
+  // Taking the manager's default would move you back to an older version.
+  const wouldDowngrade = offerDefault && !!current && isNewer(current, entry.defaultVersion!);
+  return { missing, current, offerDefault, wouldDowngrade };
 }
 
 /** Imports with something left to do — for checklists and badges. */
 export function pendingImports(context: AppContext, imports: DetectedImport[]): DetectedImport[] {
   return imports.filter((entry) => {
     const todo = importTodo(context, entry);
-    return todo.missing.length > 0 || todo.offerDefault;
+    return todo.missing.length > 0 || (todo.offerDefault && !todo.wouldDowngrade);
   });
 }
 
@@ -578,7 +580,7 @@ export function LinkSheet({
   );
 }
 
-const MANAGER_UPDATE: Record<"homebrew" | "winget" | "scoop", { name: string; command: string }> = {
+export const MANAGER_UPDATE: Record<"homebrew" | "winget" | "scoop", { name: string; command: string }> = {
   homebrew: { name: "Homebrew", command: "brew upgrade mise" },
   winget: { name: "winget", command: "winget upgrade --id jdx.mise --exact" },
   scoop: { name: "Scoop", command: "scoop update mise" },
@@ -661,7 +663,7 @@ export function UpdateMise({ context, label = "Update mise" }: { context: AppCon
 }
 
 /** mise's setup command for the current shell, plus anything else that shell
- *  needs. powermise doesn't edit shell files itself. */
+ *  needs, to run by hand. Welcome can add the line for you. */
 export function ActivationSteps({ activation }: { activation: Activation }) {
   if (activation.unsupported) {
     return (

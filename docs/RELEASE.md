@@ -35,8 +35,9 @@ A change that makes existing selection files unreadable is a major version.
 
 ## Update policy
 
-- powermise never edits your own mise config. AI Setups write only their own
-  `conf.d/powermise-<name>.toml` files.
+- powermise changes your own mise config only by running mise's commands (such as
+  `mise use -g`), shown first. The files it writes itself are its own:
+  `conf.d/powermise-<name>.toml`.
 - mise is updated independently (Health offers `mise self-update`).
 
 ## Releasing
@@ -63,12 +64,11 @@ opens (and from **Settings › About powermise › Check for Updates**), then of
   job writes `latest.json`: the macOS `.app.tar.gz`, each Linux AppImage, and the
   Windows setup `.exe`, each with its `.sig`. The `.deb`, `.rpm`, and `.msi` don't
   update in place; reinstall those (the install script picks up the newest).
-- The key pair: the private key is `~/.tauri/powermise-updater.key` (its password
-  is in `powermise-updater.key.password`) on the maintainer's Mac, and the GitHub
+- The key pair: the release workflow signs with the private key from the GitHub
   secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
-  The public key is `plugins.updater.pubkey` in `tauri.conf.json`. Back the private
-  key up somewhere safe: without it, installed copies can't verify a new release
-  and stop updating.
+  The public key is `plugins.updater.pubkey` in `tauri.conf.json`. GitHub can't
+  show a secret again, so the maintainer keeps a separate backup: without the
+  private key, installed copies can't verify a new release and stop updating.
 - This is separate from Apple and Microsoft code signing, which releases don't
   have yet.
 
@@ -91,8 +91,8 @@ step (see the site's Getting started page). The install scripts
 `SHA256SUMS`.
 
 The CI matrix (`ci.yml`) builds and tests the library crates on all three
-platforms on each commit and checks a compiled setup against real mise on macOS
-and Linux. No hosted sync service is used.
+platforms on each commit, checks and tests the desktop app on macOS, and checks a
+compiled setup against real mise on macOS and Linux. No hosted sync service is used.
 
 ## Website
 

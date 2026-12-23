@@ -5,6 +5,7 @@
 //
 //   bun run --cwd apps/desktop dev           # the browser demo, on port 1420
 //   bun scripts/check-layout.ts              # exits 1 and lists any overflow
+//   bun scripts/check-layout.ts <url> linux  # one platform; run three at once to save time
 //
 // Uses headless Chrome or Chromium (CHROME=<path>, or the usual install
 // locations). CI runs it against a demo build (.github/workflows/ci.yml).
@@ -30,7 +31,10 @@ const sizes = [
   { width: 880, height: 560 },
   { width: 1180, height: 760 },
 ];
-const platforms = ["darwin", "win32", "linux"];
+const allPlatforms = ["darwin", "win32", "linux"];
+const only = process.argv[3];
+if (only && !allPlatforms.includes(only)) throw new Error(`Unknown platform ${only}; use ${allPlatforms.join(", ")}.`);
+const platforms = only ? [only] : allPlatforms;
 const routes: unknown[] = [
   { kind: "home" },
   { kind: "welcome" },
@@ -52,7 +56,8 @@ const routes: unknown[] = [
   { kind: "editor" },
 ];
 
-const port = 9351;
+// A port for each platform, so they can run side by side.
+const port = 9351 + allPlatforms.indexOf(platforms[0]);
 const profile = mkdtempSync(join(tmpdir(), "powermise-layout-"));
 const chrome = spawn(browser, [
   "--headless=new",

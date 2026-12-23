@@ -348,7 +348,7 @@ export function SetupEditor({
                 <div className="row-title">Include desktop apps</div>
                 <div className="row-subtitle" style={{ whiteSpace: "normal" }}>
                   Also install companion apps, like Claude for Desktop, where one is available.
-                  {!hasOptionalDesktop && " None of your harnesses have one."}
+                  {!hasOptionalDesktop && " None of your agents have one."}
                 </div>
               </div>
               <Switch
@@ -381,7 +381,7 @@ export function SetupEditor({
           {harnesses.length === 0 && (
             <div className="callout info">
               <Info size={14} />
-              <span>Choose one or more harnesses to see what gets installed.</span>
+              <span>Choose one or more AI agents to see what gets installed.</span>
             </div>
           )}
 

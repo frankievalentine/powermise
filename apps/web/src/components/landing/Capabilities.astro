@@ -1,25 +1,23 @@
 ---
 import Arrow from './Arrow.astro';
+// What the tour above doesn't stop at (AppDemo.astro); a screen belongs in
+// one or the other.
 const capabilities = [
-  { name: 'Home', body: 'A getting-started checklist and how everything stands, at a glance.', status: 'ready' },
-  { name: 'My Tools', body: 'Every tool and version, where it’s configured, and which ones nothing uses anymore.', status: 'ready' },
-  { name: 'Discover', body: 'The full mise registry, most popular first and by category, with any version a click away.', status: 'ready' },
-  { name: 'Updates', body: 'Everything outdated in one list, including versions past your pins. Upgrade one or all.', status: 'ready' },
-  { name: 'Health', body: 'mise doctor, explained. Version checks, shell activation, and self-update.', status: 'ready' },
-  { name: 'History', body: 'Every command powermise ran and how it went, kept between launches.', status: 'ready' },
-  { name: 'Import', body: 'Bring over versions, Homebrew and Brewfiles, winget and Scoop, and global packages — with a dry run first.', status: 'ready' },
-  { name: 'AI Setups', body: 'Install a curated AI coding environment — Claude, Codex, ChatGPT, Amp, and more — in one step. Export it to your other computers.', status: 'ready' },
-  { name: 'Projects', body: 'Per-project tools, env vars, and tasks with a form for their arguments — and a trust review first.', status: 'ready' },
+  { name: 'Discover', body: 'The full mise registry, 1,000+ tools, most popular first and sorted by category.', status: 'ready' },
+  { name: 'Health', body: 'mise doctor in plain words: your version, shell activation, and the fix for anything that needs one.', status: 'ready' },
+  { name: 'AI Agents', body: 'Claude Code, Codex, ChatGPT, Amp, and more, installed with everything they need. Export a setup to your other computers.', status: 'ready' },
+  { name: 'Plugins & Skills', body: 'Browse plugins and skills for the agents you use, and see what each one already has.', status: 'ready' },
   { name: 'This Computer', body: 'mise bootstrap: system packages, dotfiles, and macOS settings, with a preview.', status: 'ready' },
+  { name: 'Clean Up', body: 'Find the versions nothing asks for anymore, and remove them to free up space.', status: 'ready' },
+  { name: 'History', body: 'Every command powermise ran and how it went, kept between launches.', status: 'ready' },
   { name: 'Settings', body: 'The settings people need, in plain words, with every other mise setting folded away below.', status: 'ready' },
-  { name: 'MCP, Plugins & Skills', body: 'MCP servers per agent — official ones from GitHub, Linear, Stripe, and more, or your own — plus plugins and skills.', status: 'ready' },
 ];
 ---
 
 <section class="section capabilities" aria-labelledby="capabilities-heading">
   <div class="capabilities__heading" data-reveal>
-    <p class="section-label">What’s inside</p>
-    <h2 class="section-heading" id="capabilities-heading">A calm place for everything mise does.</h2>
+    <p class="section-label">Beyond the tour</p>
+    <h2 class="section-heading" id="capabilities-heading">And a calm place for the rest.</h2>
   </div>
   <ul class="capabilities__grid">
     {capabilities.map((capability) => (

@@ -3,7 +3,7 @@ import { AlertTriangle, ArrowUpCircle, Download, ExternalLink, Link2, Loader2, S
 import { api, PLATFORM_LABEL } from "../../api";
 import type { AppContext } from "../../App";
 import { useAsync } from "../../hooks";
-import { backendLabel, homeFrom, isGlobalPath, sourceLabel, runsOn, toolPlatforms, upgradeTarget } from "../../mise";
+import { backendLabel, homeFrom, isGlobalPath, isMajorUpgrade, sourceLabel, runsOn, toolPlatforms, upgradeTarget } from "../../mise";
 import { CommandBlock, Monogram, Section, Switch } from "../../components/ui";
 import { ExternalLinkButton, LinkSheet, canOpen } from "../../components/machine";
 
@@ -51,7 +51,20 @@ export function ToolPage({ context, name }: { context: AppContext; name: string 
   const chosen = selected === "latest" ? (available[0]?.version ?? "latest") : selected;
   const alreadyGlobal = global?.version === chosen;
 
-  const install = () =>
+  // The newest version is an upgrade: mise keeps how precisely your config
+  // asks for it ("22" becomes "24"), where picking a version writes it out.
+  const upgrade = global && outdated && selected === "latest" ? outdated : null;
+
+  const install = () => {
+    if (upgrade) {
+      run({
+        action: { kind: "upgrade", tools: [name] },
+        title: `Upgrade ${name}?`,
+        description: `${name} ${upgrade.current ?? ""} → ${upgradeTarget(upgrade)}. mise installs it and updates your config to match.${isMajorUpgrade(upgrade) ? " This is a major version, so check that your projects and scripts work with it." : ""}`,
+        verb: "Upgrade",
+      });
+      return;
+    }
     run({
       action: { kind: "useGlobal", tool: name, version: chosen },
       title: global ? `Switch ${name} to ${chosen}?` : `Install ${name} ${chosen}?`,
@@ -60,6 +73,7 @@ export function ToolPage({ context, name }: { context: AppContext; name: string 
         : `mise downloads ${name} ${chosen} and makes it your default everywhere.`,
       verb: global ? "Switch" : "Install",
     });
+  };
 
   return (
     <div className="content">
@@ -77,23 +91,6 @@ export function ToolPage({ context, name }: { context: AppContext; name: string 
                 <span className="badge">Not installed</span>
               )}
             </p>
-          </div>
-          <div className="detail-actions">
-            {outdated && (
-              <button
-                className="button large"
-                onClick={() =>
-                  run({
-                    action: { kind: "upgrade", tool: name },
-                    title: `Upgrade ${name}?`,
-                    description: `${name} ${outdated.current ?? ""} → ${upgradeTarget(outdated)}. mise installs it and updates your config to match.`,
-                    verb: "Upgrade",
-                  })
-                }
-              >
-                <ArrowUpCircle size={15} /> Upgrade to {upgradeTarget(outdated)}
-              </button>
-            )}
           </div>
         </div>
 
@@ -138,14 +135,22 @@ export function ToolPage({ context, name }: { context: AppContext; name: string 
             <button
               className="button primary large"
               onClick={install}
-              disabled={alreadyGlobal || !env.misePath}
+              disabled={(alreadyGlobal && !upgrade) || !env.misePath}
             >
               {remote.loading && !remote.data ? (
                 <Loader2 size={15} className="spin" />
+              ) : upgrade ? (
+                <ArrowUpCircle size={15} />
               ) : (
                 <Download size={15} />
               )}
-              {alreadyGlobal ? "Already your default" : global ? "Switch Version" : "Install"}
+              {upgrade
+                ? `Upgrade to ${upgradeTarget(upgrade)}`
+                : alreadyGlobal
+                  ? "Already your default"
+                  : global
+                    ? "Switch Version"
+                    : "Install"}
             </button>
           </div>
           {remote.error && (

@@ -172,25 +172,6 @@ export const AGENT_CLI_TITLE: Record<AgentCli, string> = {
   gemini: "Gemini CLI",
 };
 
-const MONOGRAM_PALETTE: [string, string][] = [
-  ["#ff9f0a", "#ff6b00"],
-  ["#0a84ff", "#0060df"],
-  ["#30d158", "#14a33d"],
-  ["#bf5af2", "#8e3cc9"],
-  ["#ff375f", "#d81e48"],
-  ["#64d2ff", "#2a9fd6"],
-  ["#5e5ce6", "#3f3dc2"],
-  ["#ffd60a", "#e0a800"],
-  ["#ac8e68", "#7d6547"],
-  ["#40c8e0", "#1d97ad"],
-];
-
-export function monogramColors(id: string): [string, string] {
-  let hash = 0;
-  for (const character of id) hash = (hash * 31 + character.charCodeAt(0)) >>> 0;
-  return MONOGRAM_PALETTE[hash % MONOGRAM_PALETTE.length];
-}
-
 export function monogramLetters(title: string): string {
   const words = title.split(/\s+/).filter(Boolean);
   if (words.length > 1) return (words[0][0] + words[1][0]).toUpperCase();

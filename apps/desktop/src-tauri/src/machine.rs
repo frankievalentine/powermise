@@ -641,7 +641,12 @@ impl MiseInstaller {
                 "--accept-package-agreements",
             ],
             Self::Scoop => &["install", "mise"],
-            Self::Script => &["-c", "curl -fsSL https://mise.run | sh"],
+            // Downloaded first, then run: in `curl | sh`, a failed download
+            // still counts as a success, because `sh` runs an empty script.
+            Self::Script => &[
+                "-c",
+                "script=$(curl -fsSL https://mise.run) && printf '%s\\n' \"$script\" | sh",
+            ],
         };
         arguments
             .iter()

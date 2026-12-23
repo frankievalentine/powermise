@@ -1,13 +1,28 @@
 //! Opening the person's terminal app in a folder, running one mise command.
-use std::{
-    io,
-    path::Path,
-    process::{Command, Stdio},
-};
+use std::{io, path::Path, process::Command};
 
 /// Single-quotes `text` for a POSIX shell.
 fn shell_quote(text: &str) -> String {
     format!("'{}'", text.replace('\'', "'\\''"))
+}
+
+/// A one-time script that runs `line`, then leaves an ordinary shell open. It
+/// deletes itself first, and only this account can read it.
+fn command_file(line: &str) -> io::Result<std::path::PathBuf> {
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|elapsed| elapsed.as_nanos())
+        .unwrap_or_default();
+    let path =
+        std::env::temp_dir().join(format!("powermise-{}-{stamp}.command", std::process::id()));
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o700);
+    let script =
+        format!("#!/bin/sh\nrm -f -- \"$0\"\nclear\n{line}\nexec \"${{SHELL:-/bin/zsh}}\" -l\n");
+    io::Write::write_all(&mut options.open(&path)?, script.as_bytes())?;
+    Ok(path)
 }
 
 /// Opens a terminal window in `directory` that runs `mise <arguments>` and
@@ -20,19 +35,13 @@ pub fn open(directory: &Path, mise: &Path, arguments: &[String]) -> io::Result<(
     let directory_text = directory.to_string_lossy();
 
     if cfg!(target_os = "macos") {
-        // Terminal.app runs the line in a new window; AppleScript strings
-        // escape backslashes and double quotes.
-        let script_line = format!("cd {} && {command_line}", shell_quote(&directory_text));
-        let escaped = script_line.replace('\\', "\\\\").replace('"', "\\\"");
-        let script = format!(
-            "tell application \"Terminal\"\n  activate\n  do script \"{escaped}\"\nend tell"
-        );
-        return Command::new("osascript")
-            .args(["-e", &script])
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()
-            .map(|_| ());
+        // A `.command` file opens in the person's terminal like any document.
+        // Scripting Terminal instead would need macOS's Automation permission.
+        let file = command_file(&format!(
+            "cd {} && {command_line}",
+            shell_quote(&directory_text)
+        ))?;
+        return Command::new("/usr/bin/open").arg(&file).spawn().map(|_| ());
     }
 
     if cfg!(windows) {
@@ -106,7 +115,24 @@ pub fn open(directory: &Path, mise: &Path, arguments: &[String]) -> io::Result<(
 
 #[cfg(test)]
 mod tests {
-    use super::shell_quote;
+    use super::{command_file, shell_quote};
+
+    #[cfg(unix)]
+    #[test]
+    fn the_script_runs_its_line_and_removes_itself() {
+        let folder = std::env::temp_dir().join(format!("powermise it's {}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let line = format!("cd {} && pwd > ran", shell_quote(&folder.to_string_lossy()));
+        let script = command_file(&line).unwrap();
+        std::process::Command::new(&script)
+            .env("SHELL", "/usr/bin/true")
+            .env("TERM", "dumb")
+            .status()
+            .unwrap();
+        assert!(folder.join("ran").is_file());
+        assert!(!script.exists());
+        std::fs::remove_dir_all(folder).unwrap();
+    }
 
     #[test]
     fn quotes_survive_single_quotes() {

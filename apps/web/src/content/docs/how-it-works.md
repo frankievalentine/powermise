@@ -11,8 +11,10 @@ that way.
 powermise learns what's installed by running mise's JSON commands — `mise ls`,
 `mise outdated`, `mise registry`, `mise doctor`, and others — from your home
 directory. It changes things only by running mise: `mise use`, `mise upgrade`,
-`mise uninstall`, `mise self-update`. It never edits a mise config file itself,
-so mise's own rules (pins, file layering, trust) always apply.
+`mise uninstall`, `mise self-update`. Some of those commands edit your mise
+config, as they would in a terminal: `mise use -g` adds a tool to your global
+one. powermise doesn't edit those files itself, so mise's own rules (pins, file
+layering, trust) always apply.
 
 ## 2. You see every command first
 
@@ -61,7 +63,21 @@ Installing from Discover or a tool page sets your **global** default
 page, **Add Tool** and environment changes run inside that folder and edit its
 own config (`mise use`, `mise set --file …`).
 
-Applying an AI setup is the one time powermise writes a mise config file
-itself: `conf.d/powermise-<name>.toml` in your mise config folder, and only
-that file. It then runs `mise bootstrap --yes --only packages,tools`. See
-[From the terminal](/ai-setups/terminal/).
+Import does the same for a version manager's default you keep checked: it runs
+`mise use -g`, which changes your global config.
+
+### Which files powermise writes
+
+A few features need a config file, so powermise writes its own in `conf.d/`,
+inside your mise config folder, and shows you the contents first:
+
+| File | From |
+| --- | --- |
+| `powermise-<name>.toml` | An AI setup, named after it ([more](/ai-setups/terminal/)) |
+| `powermise-imported.toml` | [Import](/app-tour/#import) |
+| `powermise-macos.toml` | macOS Settings |
+| `powermise-system.toml` | Newer versions of the tools macOS ships |
+| `powermise-mcp.toml` | MCP Servers |
+
+Delete one and mise stops using it. That doesn't uninstall tools, unlink versions
+Import linked, reset macOS settings, or put back a default set with `mise use -g`.

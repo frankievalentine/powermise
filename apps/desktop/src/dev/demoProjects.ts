@@ -331,6 +331,17 @@ export function performProjectAction(action: MiseAction): string[] | undefined {
 
 const NOT_MINE = Symbol("not mine");
 
+export function projectsMissingTools() {
+  return projects
+    .filter((project) => project.trusted)
+    .map((project) => ({
+      path: project.path,
+      name: project.path.split("/").pop() ?? project.path,
+      tools: project.tools.filter((tool) => !tool.installed).map((tool) => tool.name),
+    }))
+    .filter((project) => project.tools.length > 0);
+}
+
 export function demoProjects(command: string, args: Record<string, unknown>): unknown {
   switch (command) {
     case "list_projects":

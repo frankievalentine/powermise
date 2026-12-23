@@ -85,7 +85,7 @@ export function SetupView({ context, name }: { context: AppContext; name: string
         <div className="detail-hero">
           <div
             className="monogram"
-            style={{ width: 64, height: 64, background: "linear-gradient(180deg, #3a3d46, #17181d)" }}
+            style={{ width: 64, height: 64 }}
             aria-hidden
           >
             <Blocks size={28} />
@@ -165,7 +165,7 @@ export function SetupView({ context, name }: { context: AppContext; name: string
         )}
 
         {selection && (
-          <Section title="Harnesses">
+          <Section title="AI agents">
             <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))" }}>
               {selection.harnesses.map((id) => {
                 const harness = catalog.harnessById.get(id);
