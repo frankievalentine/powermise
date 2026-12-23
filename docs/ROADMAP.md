@@ -151,8 +151,8 @@ apps/web (Astro)          marketing site + docs; hosts the interactive app demo
 - [x] Edit list settings (comma-separated, as `mise settings set` takes them).
 - [x] Gate features by mise version and say why when one is unavailable: AI Setups
       (2026.10), `--global` updates (2026.10.7), `[vars]` (2026.10.6), automatic
-      updates and dotfile history (2026.10). Fixture sets for 2026.7.18 and
-      2026.10.10 keep both ends of the supported range tested.
+      updates and dotfile history (2026.10). Fixture sets for 2026.7.18, 2026.10.10,
+      and 2026.12.15 keep the supported range tested.
 
 ### M5 — Marketing site & docs
 
@@ -165,8 +165,10 @@ apps/web (Astro)          marketing site + docs; hosts the interactive app demo
       and how powermise uses mise. AI Setups docs moved under `/ai-setups/`.
 - [x] Replace the AI Setups CLI reference with "From the terminal: it's just mise".
 - [x] The dithered chef's hat moves to the closing call-to-action.
-- [ ] Screenshots / short screen recordings for docs pages once installers ship.
-- [ ] Download page with per-platform installers (with M6).
+- [x] Screenshots for the docs (`scripts/app-tour-screenshots.ts`).
+- [ ] Short screen recordings for docs pages.
+- [x] Downloads for each platform: the homepage button follows the visitor's
+      system, and Getting started lists every installer.
 
 ### Cross-platform design ✅ (first pass)
 
@@ -188,10 +190,11 @@ apps/web (Astro)          marketing site + docs; hosts the interactive app demo
 
 ### M6 — Release
 
-- [ ] CI builds for macOS (universal), Windows, and Linux.
+- [x] CI builds for macOS (universal), Windows, and Linux (`release.yml`).
+- [x] Install scripts for macOS, Linux, and Windows that check every download.
 - [ ] macOS signing and notarization; Windows signing.
-- [ ] Auto-update through GitHub Releases.
-- [ ] Download page with per-platform installers.
+- [x] Auto-update through GitHub Releases.
+- [ ] Confirm an in-app update from 0.1.2 to the next version on each system.
 
 ### M7 — Machine setup (mise bootstrap)
 
@@ -294,7 +297,7 @@ One section of the app. A setup is a selection file
 |---|---|
 | Desktop framework | Tauri v2 |
 | Audience | People less comfortable in a terminal |
-| Writing mise config | Only through mise's commands, with the command shown — except AI Setups, which write only their own `conf.d/powermise-<name>.toml` |
+| Writing mise config | Only through mise's commands, with the command shown — except powermise's own files, `conf.d/powermise-<name>.toml` (AI Setups, Import, macOS Settings, MCP Servers, newer system tools) |
 | powermise CLI | None. mise is the CLI; the app shows the mise command for everything |
 | Project discovery | Manual add + recents |
 | mise versions | 2026.7.18 minimum; 2026.10 recommended; newer features gated by version |

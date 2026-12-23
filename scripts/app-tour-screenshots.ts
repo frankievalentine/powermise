@@ -38,7 +38,6 @@ const upgrade = (tool: string) => `(async () => {
 
 const shots: { file: string; route: unknown; wait?: number; before?: string[] }[] = [
   { file: "home", route: { kind: "home" } },
-  { file: "welcome", route: { kind: "welcome" } },
   { file: "my-tools", route: { kind: "installed" } },
   { file: "discover", route: { kind: "discover" } },
   { file: "tool-page", route: [{ kind: "installed" }, { kind: "tool", name: "node" }] },
@@ -92,6 +91,17 @@ const evaluate = (expression: string) => send("Runtime.evaluate", { expression, 
 
 await send("Emulation.setDeviceMetricsOverride", { width: 1200, height: 760, deviceScaleFactor: 2, mobile: false });
 await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "light" }] });
+// Welcome, on the step that turns mise on, the way a first launch shows it.
+await send("Page.navigate", { url: `${app}${app.includes("?") ? "&" : "?"}notActivated&platform=darwin` });
+await sleep(3000);
+await evaluate(`document.head.insertAdjacentHTML("beforeend", "<style>.platform-switcher{display:none!important}</style>")`);
+await evaluate(`document.querySelector(".welcome-actions .solid").click()`);
+await sleep(2000);
+const welcome = await send("Page.captureScreenshot", { format: "png" });
+writeFileSync(join(out, "welcome.png"), Buffer.from(welcome.data, "base64"));
+console.log("welcome");
+await evaluate(`localStorage.setItem("powermise.welcomed", "1")`);
+
 await send("Page.navigate", { url: app });
 await sleep(3000);
 // The demo's "Preview as" switcher isn't part of the app.
