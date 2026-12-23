@@ -136,17 +136,21 @@ function CommonRow({
   return (
     <div className="list-row setting-row common-row">
       <div className="row-main">
-        <div className="row-title">{entry.title}</div>
-        <div className="row-subtitle">{entry.description}</div>
-        <div className="row-subtitle setting-source">
-          <span className={`badge${changedByYou ? " accent" : ""}`}>{status}</span>
-          {changedByYou && (
-            <button className="link-button" onClick={() => void save(null)}>
-              <RotateCcw size={11} aria-hidden /> Reset
-            </button>
-          )}
-          <span className="mono muted-key">{setting.key}</span>
+        <div className="row-title">
+          {entry.title}
+          <span className="mono quiet-detail">{setting.key}</span>
         </div>
+        <div className="row-subtitle">{entry.description}</div>
+        {setting.source && (
+          <div className="row-subtitle setting-source">
+            <span className="badge">{status}</span>
+            {changedByYou && (
+              <button className="link-button" onClick={() => void save(null)}>
+                <RotateCcw size={11} aria-hidden /> Reset
+              </button>
+            )}
+          </div>
+        )}
         {setElsewhere && (
           <div className="row-subtitle">Changing it here updates your own settings; {status.toLowerCase()} still wins where it applies.</div>
         )}

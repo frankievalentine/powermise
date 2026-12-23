@@ -80,7 +80,7 @@ export function ProjectView({ context, path }: { context: AppContext; path: stri
     <div className="content">
       <div className="page">
         <div className="detail-hero">
-          <Monogram id={data.name} title={data.name} size={56} />
+          <Monogram plain id={data.name} title={data.name} size={56} />
           <div style={{ minWidth: 0 }}>
             <h1 className="page-title">{data.name}</h1>
             <p className="page-subtitle mono selectable" style={{ marginTop: 4 }}>

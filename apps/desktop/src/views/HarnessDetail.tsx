@@ -18,7 +18,7 @@ export function HarnessDetail({ context, id }: { context: AppContext; id: string
   if (!harness) {
     return (
       <div className="empty">
-        <h3>Unknown harness</h3>
+        <h3>Unknown AI agent</h3>
       </div>
     );
   }
@@ -86,7 +86,7 @@ export function HarnessDetail({ context, id }: { context: AppContext; id: string
             title="Desktop app"
             note={
               harness.desktop_required
-                ? "Installed automatically: the app is the main part of this harness."
+                ? "Installed automatically: the app is the main part of this agent."
                 : "Optional: turn on “Include desktop apps” in a setup to install it."
             }
           >

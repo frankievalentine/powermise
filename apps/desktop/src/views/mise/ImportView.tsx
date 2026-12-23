@@ -1,21 +1,23 @@
 import { useMemo, useState } from "react";
-import { AlertTriangle, FileUp, Loader2, ScanSearch } from "lucide-react";
+import { AlertTriangle, CheckCircle2, FileUp, Loader2, ScanSearch } from "lucide-react";
 import {
   api,
   type Brewfile,
   type ImportFile,
   type ImportSource,
+  type MiseAction,
   type Platform,
   type RegistryEntry,
   type WindowsPackage,
 } from "../../api";
 import type { AppContext } from "../../App";
 import { useAsync } from "../../hooks";
-import { prettyPath } from "../../mise";
+import { isGlobalPath, prettyPath } from "../../mise";
 import {
   BREW_RENAMES,
   RUNTIMES,
   SOURCE_LABEL,
+  ShellConflictRows,
   importTodo,
   packageTool,
   pendingImports,
@@ -27,7 +29,17 @@ import { Checkbox, CommandBlock, Section } from "../../components/ui";
 
 /** What an import row becomes in mise. */
 type Becomes =
-  | { kind: "versions"; source: ImportSource; tool: string; links: number; defaultVersion: string | null }
+  | {
+      kind: "versions";
+      source: ImportSource;
+      tool: string;
+      links: number;
+      /** The manager's default, when it isn't mise's already. */
+      defaultVersion: string | null;
+      /** mise's default now, if it has one. */
+      current: string | null;
+      wouldDowngrade: boolean;
+    }
   | { kind: "tool"; tool: string; version: string }
   | { kind: "package"; spec: string }
   /** Shown so you know it was seen, but mise can't install it. */
@@ -120,7 +132,9 @@ const BECOMES_LABEL = (becomes: Becomes) =>
   becomes.kind === "unsupported"
     ? "Not in mise"
     : becomes.kind === "versions"
-    ? `${becomes.links ? `Link ${becomes.links}` : "Linked"}${becomes.defaultVersion ? ` · default ${becomes.defaultVersion}` : ""}`
+    ? becomes.links
+      ? `Link ${becomes.links} ${becomes.links === 1 ? "version" : "versions"}`
+      : "Set default"
     : becomes.kind === "tool"
       ? `mise tool · ${becomes.tool}`
       : becomes.spec.startsWith("brew-cask:font-")
@@ -149,7 +163,7 @@ export function ImportView({ context }: { context: AppContext }) {
   const [extraLists, setExtraLists] = useState<WindowsPackage[]>([]);
   const [picked, setPicked] = useState<Map<string, boolean>>(new Map());
   const [defaults, setDefaults] = useState<Map<string, boolean>>(new Map());
-  const [review, setReview] = useState<ImportFile | null>(null);
+  const [review, setReview] = useState<(ImportFile & { command: string }) | null>(null);
   const [error, setError] = useState<string | null>(null);
   const loading = !imports.data || !packages.data || !programs.data || !scan.data;
 
@@ -173,7 +187,7 @@ export function ImportView({ context }: { context: AppContext }) {
 
     // 1. Version managers.
     for (const entry of pendingImports(context, imports.data ?? [])) {
-      const { missing, offerDefault } = importTodo(context, entry);
+      const { missing, current, offerDefault, wouldDowngrade } = importTodo(context, entry);
       add({
         key: `versions:${entry.source}:${entry.tool}`,
         group: "versions",
@@ -185,6 +199,8 @@ export function ImportView({ context }: { context: AppContext }) {
           tool: entry.tool,
           links: missing.length,
           defaultVersion: offerDefault ? entry.defaultVersion : null,
+          current: current ?? null,
+          wouldDowngrade,
         },
         installed: true,
         suggested: true,
@@ -359,7 +375,10 @@ export function ImportView({ context }: { context: AppContext }) {
 
   const isPicked = (item: ImportItem) => item.becomes.kind !== "unsupported" && (picked.get(item.key) ?? item.suggested);
   const makesDefault = (item: ImportItem) =>
-    item.becomes.kind === "versions" && !!item.becomes.defaultVersion && (defaults.get(item.key) ?? true);
+    item.becomes.kind === "versions" &&
+    !!item.becomes.defaultVersion &&
+    // With nothing to link, setting the default is all the row does.
+    (item.becomes.links === 0 || (defaults.get(item.key) ?? !item.becomes.wouldDowngrade));
   const toggle = (key: string, value: boolean) =>
     setPicked((current) => new Map(current).set(key, value));
   const chosen = items.filter(isPicked);
@@ -412,16 +431,35 @@ export function ImportView({ context }: { context: AppContext }) {
 
   const dryRun = () =>
     run({
-      action: { kind: "importDryRun", tools: plan.tools, packages: plan.specs },
+      action: { kind: "importDryRun", versions: plan.versions, tools: plan.tools, packages: plan.specs },
       title: "Dry run",
-      description: `mise checks what it would install for your picks${plan.links ? ` (linking ${plan.links} ${plan.links === 1 ? "version" : "versions"} from other managers isn't part of the dry run)` : ""}. Nothing is written or installed.`,
+      description: [
+        plan.tools.length || plan.specs.length ? "mise checks what it would install for your picks." : "",
+        plan.versions.length
+          ? "mise has no dry run for linking versions, so powermise lists the exact commands Import would run for those."
+          : "",
+        "Nothing is written, linked, or installed.",
+      ]
+        .filter(Boolean)
+        .join(" "),
       verb: "Run Dry Run",
     });
+
+  const importAction: MiseAction = {
+    kind: "applyImport",
+    versions: plan.versions,
+    tools: plan.tools,
+    packages: plan.specs,
+  };
 
   const openReview = async () => {
     setError(null);
     try {
-      setReview(await api.importFilePreview(plan.tools, plan.specs));
+      const [file, command] = await Promise.all([
+        api.importFilePreview(plan.tools, plan.specs),
+        api.describe(importAction),
+      ]);
+      setReview({ ...file, command });
     } catch (reason) {
       setError((reason as Error).message);
     }
@@ -429,15 +467,25 @@ export function ImportView({ context }: { context: AppContext }) {
 
   const apply = async () => {
     setError(null);
+    const done = importSummary(chosen, makesDefault);
+    const managers = chosen.flatMap(({ becomes }) =>
+      becomes.kind === "versions" ? [{ source: becomes.source, tool: becomes.tool }] : [],
+    );
     try {
       if (plan.tools.length || plan.specs.length) await api.writeImport(plan.tools, plan.specs);
       setReview(null);
       run({
-        action: { kind: "applyImport", versions: plan.versions, tools: plan.tools, packages: plan.specs },
+        action: importAction,
         title: "Importing",
         description: "",
         verb: "Import",
         autoStart: true,
+        finished: {
+          title: "Import finished",
+          content: (
+            <ImportFinished done={done} managers={managers} miseConfigDir={context.env.miseConfigDir} />
+          ),
+        },
       });
       setPicked(new Map());
     } catch (reason) {
@@ -584,16 +632,26 @@ export function ImportView({ context }: { context: AppContext }) {
                     </button>
                     )}
                     <div className="row-trailing">
-                      {item.becomes.kind === "versions" && item.becomes.defaultVersion && (
-                        <label className="import-default">
-                          <input
-                            type="checkbox"
-                            checked={defaults.get(item.key) ?? true}
-                            onChange={(event) => setDefaults((current) => new Map(current).set(item.key, event.target.checked))}
-                          />
-                          Use {item.becomes.defaultVersion}
-                        </label>
-                      )}
+                      {item.becomes.kind === "versions" &&
+                        item.becomes.defaultVersion &&
+                        item.becomes.links > 0 &&
+                        isPicked(item) && (
+                          <button
+                            className="import-default"
+                            role="checkbox"
+                            aria-checked={makesDefault(item)}
+                            onClick={() => {
+                              const next = !makesDefault(item);
+                              setDefaults((current) => new Map(current).set(item.key, next));
+                            }}
+                          >
+                            <Checkbox checked={makesDefault(item)} />
+                            <span>
+                              Make {item.becomes.defaultVersion} the default
+                              {item.becomes.current && ` instead of ${item.becomes.current}`}
+                            </span>
+                          </button>
+                        )}
                       <span className="badge mono" title={BECOMES_LABEL(item.becomes)}>
                         {BECOMES_LABEL(item.becomes)}
                       </span>
@@ -622,7 +680,7 @@ export function ImportView({ context }: { context: AppContext }) {
               {plan.defaultChanges ? ` · ${plan.defaultChanges} default ${plan.defaultChanges === 1 ? "change" : "changes"}` : ""}
             </span>
             <div className="detail-actions">
-              <button className="button" disabled={!plan.tools.length && !plan.specs.length} onClick={dryRun}>
+              <button className="button" onClick={dryRun}>
                 Dry Run
               </button>
               <button className="button primary" onClick={() => void openReview()}>
@@ -638,9 +696,11 @@ export function ImportView({ context }: { context: AppContext }) {
           <h2 id="import-review-title">Import {chosen.length} {chosen.length === 1 ? "thing" : "things"}?</h2>
           <p>
             {plan.tools.length || plan.specs.length
-              ? `powermise adds them to ${review ? prettyPath(review.path, context.env.home) : "its import file"} — your own config isn’t touched — then mise installs what isn’t here yet. Anything already installed stays as it is.`
+              ? `powermise adds them to ${review ? prettyPath(review.path, context.env.home) : "its import file"}, then mise installs what isn’t here yet. Anything already installed stays as it is.`
               : "mise links the versions where they are."}
-            {plan.defaultChanges ? " Version-manager defaults you kept checked become your mise defaults (mise use -g)." : ""}
+            {plan.defaultChanges
+              ? " The defaults you kept checked are set in your global mise config (mise use -g)."
+              : " Your global mise config isn’t changed."}
           </p>
         </div>
         <div className="sheet-body">
@@ -653,14 +713,10 @@ export function ImportView({ context }: { context: AppContext }) {
             </>
           )}
           <div className="side-heading">Then mise runs</div>
-          <CommandBlock
-            command={[
-              ...(plan.links ? [`mise sync / mise link (${plan.links})`] : []),
-              ...(plan.defaultChanges ? ["mise use -g …"] : []),
-              ...(plan.tools.length ? [`mise install ${plan.tools.map(([tool, version]) => `${tool}@${version}`).join(" ")}`] : []),
-              ...(plan.specs.length ? [`mise bootstrap packages apply --yes ${plan.specs.join(" ")}`] : []),
-            ].join(" && ")}
-          />
+          {/* Exactly what Import runs, one command to a line. */}
+          <div className="command-list">
+            {review?.command.split(" && ").map((command) => <CommandBlock key={command} command={command} />)}
+          </div>
         </div>
         <div className="sheet-foot">
           <button className="button large" onClick={() => setReview(null)}>
@@ -672,5 +728,83 @@ export function ImportView({ context }: { context: AppContext }) {
         </div>
       </Sheet>
     </div>
+  );
+}
+
+/** What an import did, in words, from the picks it ran. */
+function importSummary(chosen: ImportItem[], makesDefault: (item: ImportItem) => boolean): string[] {
+  const lines: string[] = [];
+  const tools: string[] = [];
+  let installed = 0;
+  let recorded = 0;
+  for (const item of chosen) {
+    const { becomes } = item;
+    if (becomes.kind === "versions") {
+      const from = `${toolLabel(becomes.tool)} from ${SOURCE_LABEL[becomes.source]}`;
+      if (becomes.links) lines.push(`${from}: ${becomes.links} ${becomes.links === 1 ? "version" : "versions"} linked`);
+      if (makesDefault(item)) lines.push(`${toolLabel(becomes.tool)} ${becomes.defaultVersion} is now your default`);
+    } else if (becomes.kind === "tool") tools.push(becomes.tool);
+    else if (becomes.kind === "package") item.installed ? recorded++ : installed++;
+  }
+  if (tools.length) {
+    const shown = tools.slice(0, 5).join(", ");
+    lines.push(`Now mise tools: ${shown}${tools.length > 5 ? `, and ${tools.length - 5} more` : ""}`);
+  }
+  if (installed) lines.push(`${installed} ${installed === 1 ? "package" : "packages"} installed`);
+  if (recorded) lines.push(`${recorded} already installed, now in your mise config`);
+  return lines;
+}
+
+/** The end of an import: what changed, and the one thing powermise leaves to
+ *  you — turning off a version manager that can still win over mise. */
+function ImportFinished({
+  done,
+  managers,
+  miseConfigDir,
+}: {
+  done: string[];
+  managers: { source: ImportSource; tool: string }[];
+  miseConfigDir: string;
+}) {
+  const conflicts = useAsync(() => (managers.length ? api.shellConflicts() : Promise.resolve([])), []);
+  // Read again: the import just changed it.
+  const inventory = useAsync(() => api.installed(), []);
+  const hasDefault = (tool: string) =>
+    !!inventory.data?.[tool]?.some((version) => version.source && isGlobalPath(version.source.path, miseConfigDir));
+  const left = (conflicts.data ?? []).filter((conflict) => managers.some(({ source }) => source === conflict.manager));
+  // Turning a manager off before mise has a default leaves the terminal
+  // without that tool, so that comes first.
+  const noDefault = managers.filter(
+    ({ source, tool }) => left.some((conflict) => conflict.manager === source) && !hasDefault(tool),
+  );
+  const names = [...new Set(left.map((conflict) => conflict.manager))].join(" and ");
+
+  return (
+    <>
+      <ul className="import-done">
+        {done.map((line) => (
+          <li key={line}>
+            <CheckCircle2 size={15} className="outcome-icon succeeded" aria-hidden /> {line}
+          </li>
+        ))}
+      </ul>
+      {conflicts.data && inventory.data && left.length > 0 && (
+        <>
+          <div className="side-heading">One thing left: turn off {names} in your terminal</div>
+          {noDefault.length > 0 && (
+            <p className="field-hint">
+              First pick a default {noDefault.map(({ tool }) => toolLabel(tool)).join(" and ")} in My Tools. Until then,
+              your terminal still needs {[...new Set(noDefault.map(({ source }) => SOURCE_LABEL[source]))].join(" and ")}.
+            </p>
+          )}
+          <div className="list">
+            <ShellConflictRows conflicts={left} />
+          </div>
+        </>
+      )}
+      {conflicts.data && left.length === 0 && (
+        <p className="field-hint">Open a new terminal window to start using them.</p>
+      )}
+    </>
   );
 }

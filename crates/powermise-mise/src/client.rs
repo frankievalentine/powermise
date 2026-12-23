@@ -773,32 +773,38 @@ impl MiseCommand {
         ]))
     }
 
-    /// `mise upgrade --bump [tool]`: upgrade one tool, or all when `None`.
-    /// `--bump` moves past pinned versions and updates the config to match.
-    pub fn upgrade(tool: Option<&str>) -> Result<Self, MiseAdapterError> {
+    /// `mise upgrade --bump <tool>…`: upgrade the named tools. `--bump` moves
+    /// past pinned versions and updates the config to match. With no names
+    /// mise would upgrade everything, major versions too, so that's refused.
+    pub fn upgrade(tools: &[String]) -> Result<Self, MiseAdapterError> {
+        if tools.is_empty() {
+            return Err(MiseAdapterError::InvalidArgument {
+                value: String::new(),
+            });
+        }
         let mut arguments = vec!["upgrade".into(), "--bump".into()];
-        if let Some(tool) = tool {
+        for tool in tools {
             validate_argument(tool)?;
             arguments.push(tool.into());
         }
         Ok(Self::new(arguments))
     }
 
-    /// `mise upgrade --global --bump [tool]` (2026.10.7+): only tools in the
+    /// `mise upgrade --global --bump <tool>…` (2026.10.7+): only tools in the
     /// global config.
-    pub fn upgrade_global(tool: Option<&str>) -> Result<Self, MiseAdapterError> {
-        let mut command = Self::upgrade(tool)?;
+    pub fn upgrade_global(tools: &[String]) -> Result<Self, MiseAdapterError> {
+        let mut command = Self::upgrade(tools)?;
         command.arguments.insert(1, "--global".into());
         Ok(command)
     }
 
-    /// `mise upgrade --local --bump [tool]` in a project: only tools the
+    /// `mise upgrade --local --bump <tool>…` in a project: only tools the
     /// project's own config files ask for, updating those files to match.
     pub fn upgrade_project(
-        tool: Option<&str>,
+        tools: &[String],
         project: impl Into<PathBuf>,
     ) -> Result<Self, MiseAdapterError> {
-        let mut command = Self::upgrade(tool)?;
+        let mut command = Self::upgrade(tools)?;
         command.arguments.insert(1, "--local".into());
         Ok(command.in_project(project))
     }
@@ -1453,13 +1459,14 @@ mod tests {
         assert_eq!(command.arguments(), ["use", "-g", "node@22.11.0"]);
         assert_eq!(command.display(), "mise use -g node@22.11.0");
         assert_eq!(
-            MiseCommand::upgrade(None).unwrap().display(),
-            "mise upgrade --bump"
+            MiseCommand::upgrade(&["jq".into(), "terraform".into()])
+                .unwrap()
+                .display(),
+            "mise upgrade --bump jq terraform"
         );
-        assert_eq!(
-            MiseCommand::upgrade(Some("jq")).unwrap().display(),
-            "mise upgrade --bump jq"
-        );
+        // No names would mean every tool.
+        assert!(MiseCommand::upgrade(&[]).is_err());
+        assert!(MiseCommand::upgrade(&["--inactive".into()]).is_err());
         assert_eq!(
             MiseCommand::uninstall("jq", "1.7.1").unwrap().display(),
             "mise uninstall jq@1.7.1"
@@ -1641,14 +1648,16 @@ mod tests {
                 .is_err()
         );
         assert_eq!(
-            MiseCommand::upgrade_global(Some("node")).unwrap().display(),
+            MiseCommand::upgrade_global(&["node".into()])
+                .unwrap()
+                .display(),
             "mise upgrade --global --bump node"
         );
         assert_eq!(
-            MiseCommand::upgrade_project(None, "/code/app")
+            MiseCommand::upgrade_project(&["jq".into()], "/code/app")
                 .unwrap()
                 .display(),
-            "cd /code/app && mise upgrade --local --bump"
+            "cd /code/app && mise upgrade --local --bump jq"
         );
         assert_eq!(
             MiseCommand::sync_with("node", "nvm").display(),

@@ -1,0 +1,17 @@
+[
+  {
+    "path": "/Users/demo/code/app/mise.toml",
+    "tools": [
+      "jq",
+      "shellcheck"
+    ],
+    "override": false
+  },
+  {
+    "path": "/Users/demo/.config/mise/config.toml",
+    "tools": [
+      "jq"
+    ],
+    "override": false
+  }
+]

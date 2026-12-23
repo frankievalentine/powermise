@@ -12,6 +12,7 @@ import type {
   MiseAction,
   Setting,
   ShellConflict,
+  ShellSetup,
   SystemCheck,
   NewerTool,
 } from "../api";
@@ -20,7 +21,31 @@ const GLOBAL_CONFIG = "/Users/demo/.config/mise/config.toml";
 const MISE_CONFIG_PRETTY = "~/.config/mise/config.toml";
 
 /** Whether the demo machine has mise. `?nomise` shows the first-run install. */
-export let demoHasMise = !new URLSearchParams(globalThis.location?.search ?? "").has("nomise");
+const flags = new URLSearchParams(globalThis.location?.search ?? "");
+export let demoHasMise = !flags.has("nomise");
+
+/** `?notActivated`: the shell doesn't turn mise on yet. */
+export let demoShellOn = !flags.has("notActivated") && demoHasMise;
+
+/** `?offline`: installs and updates fail the way they do without internet.
+ *  `?locked`: the shell's startup file can't be written. */
+export const demoOffline = flags.has("offline");
+/** `?allset`: nothing left for Welcome to do.
+ *  `?nobasics`: git and the compiler are missing, until Welcome's fix has
+ *  been "running" for a few seconds. */
+let basics = !flags.has("nobasics");
+
+function shellSetup(): ShellSetup {
+  const platform = currentPlatform();
+  const [shell, file, line] =
+    platform === "darwin"
+      ? ["zsh", "/Users/demo/.zshrc", 'eval "$(~/.local/bin/mise activate zsh)"']
+      : platform === "win32"
+        ? ["PowerShell", "C:\\Users\\demo\\Documents\\PowerShell\\profile.ps1", "(&mise activate pwsh) | Out-String | Invoke-Expression"]
+        : ["bash", "/home/demo/.bashrc", 'eval "$(~/.local/bin/mise activate bash)"'];
+  const files = platform === "win32" ? [file.replace("\\PowerShell\\", "\\WindowsPowerShell\\"), file] : [file];
+  return { shell, on: demoShellOn, additions: demoShellOn ? [] : files.map((file) => ({ file, line })) };
+}
 
 const setting = (
   key: string,
@@ -208,13 +233,19 @@ let powershellAllowed = false;
 function systemChecks(): SystemCheck[] {
   const platform = currentPlatform();
   if (platform === "darwin") {
+    if (!basics)
+      return [{ id: "command-line-tools", title: "Apple’s Command Line Tools", ok: false, detail: "git, clang, and make come with them.", fix: { label: "Install…", command: "xcode-select --install", terminal: false } }];
     return [{ id: "command-line-tools", title: "Apple’s Command Line Tools", ok: true, detail: "git, clang, and make are installed.", fix: null }];
   }
   if (platform === "linux") {
+    if (!basics)
+      return [{ id: "build-tools", title: "Build tools", ok: false, detail: "Missing a C compiler and make.", fix: { label: "Install in Terminal…", command: "mise bootstrap packages apply --yes --update apt:build-essential", terminal: true } }];
     return [{ id: "build-tools", title: "Build tools", ok: true, detail: "A C compiler, make, git, and curl are installed.", fix: null }];
   }
   return [
-    { id: "git", title: "Git for Windows", ok: true, detail: "git is installed.", fix: null },
+    basics
+      ? { id: "git", title: "Git for Windows", ok: true, detail: "git is installed.", fix: null }
+      : { id: "git", title: "Git for Windows", ok: false, detail: "Agent plugins, skills, and tools that install from Git repositories need git.", fix: { label: "Install", command: "mise bootstrap packages apply --yes winget:Git.Git", terminal: false } },
     powershellAllowed
       ? { id: "powershell-policy", title: "PowerShell script policy", ok: true, detail: "PowerShell runs $PROFILE, where the line that turns mise on goes.", fix: null }
       : {
@@ -275,6 +306,14 @@ export function demoInstalledPackage(spec: string): boolean {
   return false;
 }
 
+/** Puts a Homebrew or App Store package on the demo machine. */
+export function demoInstallPackage(spec: string): void {
+  if (demoInstalledPackage(spec)) return;
+  const name = spec.slice(spec.indexOf(":") + 1);
+  if (spec.startsWith("brew:")) importScan.homebrew.formulas.push({ name, version: "latest" });
+  if (spec.startsWith("brew-cask:")) importScan.homebrew.casks.push({ name, version: "latest" });
+}
+
 /** What the demo's import file holds. */
 const imported = { tools: new Map<string, string>(), packages: new Set<string>() };
 
@@ -299,10 +338,16 @@ const globalPackages: GlobalPackage[] = [
   { backend: "gem", name: "rubocop", version: "1.66.1", foundIn: "gem, in rbenv’s Ruby 3.3.5" },
 ];
 
-const installers: InstallerOption[] = [
-  { id: "script", label: "mise’s installer", command: "curl -fsSL https://mise.run | sh" },
-  { id: "homebrew", label: "Homebrew", command: "brew install mise" },
-];
+const installers = (): InstallerOption[] =>
+  currentPlatform() === "win32"
+    ? [
+        { id: "winget", label: "winget", command: "winget install --id jdx.mise --exact --source winget --accept-source-agreements --accept-package-agreements" },
+        { id: "scoop", label: "Scoop", command: "scoop install mise" },
+      ]
+    : [
+        { id: "script", label: "mise’s installer", command: "curl -fsSL https://mise.run | sh" },
+        { id: "homebrew", label: "Homebrew", command: "brew install mise" },
+      ];
 
 function githubStatus(): GithubStatus {
   const credentialCommand = String(settings.find((entry) => entry.key === "github.credential_command")?.value ?? "");
@@ -314,7 +359,7 @@ function githubStatus(): GithubStatus {
       token: signedIn ? "gho_…k2Qa" : null,
       source: signedIn ? (credentialCommand ? "github.credential_command" : "git credential fill") : null,
     },
-    ghSignedIn: true,
+    ghSignedIn: !flags.has("allset"),
     credentialCommand,
     useGitCredentials,
   };
@@ -344,7 +389,7 @@ export function describeMachineAction(action: MiseAction): string | null {
       return steps.join(" && ");
     }
     case "installMise":
-      return installers.find((entry) => entry.id === action.installer)?.command ?? "brew install mise";
+      return installers().find((entry) => entry.id === action.installer)?.command ?? "brew install mise";
     case "untrust":
       return `mise untrust ${action.path}`;
     case "cachePrune":
@@ -374,7 +419,7 @@ export function describeMachineAction(action: MiseAction): string | null {
     case "usePackage":
       return `mise bootstrap packages use -g --yes ${action.spec}`;
     case "systemFix":
-      return POWERSHELL_FIX;
+      return systemChecks().find((check) => check.id === action.id)?.fix?.command ?? POWERSHELL_FIX;
     case "useNewerTools":
       return [
         ...(action.ids.length ? [`mise bootstrap packages apply --yes ${action.ids.map((id) => `brew:${id}`).join(" ")}`] : []),
@@ -437,8 +482,10 @@ export function performMachineAction(action: MiseAction): string[] | null {
     case "relaunchApp":
       return [];
     case "systemFix":
-      powershellAllowed = true;
-      return [];
+      if (action.id === "powershell-policy") powershellAllowed = true;
+      // Apple's installer finishes on its own, a little later.
+      else setTimeout(() => (basics = true), action.id === "git" ? 0 : 6000);
+      return action.id === "command-line-tools" ? ["xcode-select: note: install requested for command line developer tools"] : [];
     case "useNewerTools":
       for (const tool of newerTools) if (action.ids.includes(tool.id)) tool.usingNewer = true;
       return action.ids.map((id) => `==> Pouring ${id}`);
@@ -498,6 +545,9 @@ export function performMachineAction(action: MiseAction): string[] | null {
     }
     case "installMise":
       demoHasMise = true;
+      if (action.installer === "script")
+        return ["mise: installing mise...", "mise: installed successfully to /Users/demo/.local/bin/mise"];
+      if (action.installer !== "homebrew") return ["Found mise-en-place [jdx.mise]", "Successfully installed"];
       return [
         "==> Downloading https://ghcr.io/v2/homebrew/core/mise/manifests/2026.10.10",
         "==> Pouring mise--2026.10.10.arm64_sequoia.bottle.tar.gz",
@@ -517,6 +567,7 @@ export function demoMachine(command: string, args: Record<string, unknown> = {})
     case "github_status":
       return githubStatus();
     case "detect_imports":
+      if (flags.has("allset")) return [];
       return imports.map((entry) => ({ ...entry, versions: entry.versions.map((item) => ({ ...item })) }));
     case "app_version":
       return "0.1.0";
@@ -537,7 +588,16 @@ export function demoMachine(command: string, args: Record<string, unknown> = {})
     case "system_checks":
       return systemChecks();
     case "system_fix_in_terminal":
+      setTimeout(() => (basics = true), 6000);
       return undefined;
+    case "apple_installer_open":
+      return !basics;
+    case "shell_setup":
+      return shellSetup();
+    case "turn_on_shell":
+      if (flags.has("locked")) throw new Error(`permission denied: ${shellSetup().additions[0]?.file}`);
+      demoShellOn = true;
+      return shellSetup();
     case "shell_conflicts":
       return shellConflicts;
     case "global_packages":
@@ -561,19 +621,10 @@ export function demoMachine(command: string, args: Record<string, unknown> = {})
     case "write_import": {
       for (const [tool, version] of (args.tools as [string, string][]) ?? []) imported.tools.set(tool, version);
       for (const spec of (args.packages as string[]) ?? []) imported.packages.add(spec);
-      for (const spec of (args.packages as string[]) ?? []) {
-        const name = spec.slice(spec.indexOf(":") + 1);
-        if (spec.startsWith("brew:") && !importScan.homebrew.formulas.some((item) => item.name === name)) {
-          importScan.homebrew.formulas.push({ name, version: "latest" });
-        }
-        if (spec.startsWith("brew-cask:") && !importScan.homebrew.casks.some((item) => item.name === name)) {
-          importScan.homebrew.casks.push({ name, version: "latest" });
-        }
-      }
       return "/Users/demo/.config/mise/conf.d/powermise-imported.toml";
     }
     case "mise_installers":
-      return installers;
+      return installers();
     case "open_url":
       return undefined;
     case "disk_usage":

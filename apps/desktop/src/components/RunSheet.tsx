@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AlertTriangle, CheckCircle2, Loader2, XCircle } from "lucide-react";
 import { api, onMiseFinished, onMiseOutput, type ActivityEntry, type MiseAction } from "../api";
 import { CommandBlock } from "./ui";
@@ -15,6 +15,8 @@ export interface RunRequest {
   /** Start without the confirm step — for flows that already showed the
    *  exact command (like the task form). */
   autoStart?: boolean;
+  /** Shown once it worked, in place of the raw log (which folds away). */
+  finished?: { title: string; content: ReactNode };
 }
 
 type Phase =
@@ -107,7 +109,7 @@ export function RunSheet({
             ? result.outcome?.cancelled
               ? "Cancelled"
               : succeeded
-                ? "Done"
+                ? (request.finished?.title ?? "Done")
                 : "That didn’t work"
             : phase.kind === "error"
               ? "Couldn’t start"
@@ -116,11 +118,24 @@ export function RunSheet({
         {phase.kind === "confirm" && <p>{request.description}</p>}
       </div>
       <div className="sheet-body">
-        {command && <CommandBlock command={command} />}
-        {(running || result || lines.length > 0) && (
-          <pre className="code-view run-log" ref={logRef} aria-live="polite">
-            {lines.length === 0 && running ? "Starting…" : lines.join("\n")}
-          </pre>
+        {succeeded && request.finished ? (
+          <>
+            {request.finished.content}
+            <details className="more-details run-details">
+              <summary>What ran</summary>
+              <CommandBlock command={command} />
+              <pre className="code-view run-log">{lines.join("\n")}</pre>
+            </details>
+          </>
+        ) : (
+          <>
+            {command && <CommandBlock command={command} />}
+            {(running || result || lines.length > 0) && (
+              <pre className="code-view run-log" ref={logRef} aria-live="polite">
+                {lines.length === 0 && running ? "Starting…" : lines.join("\n")}
+              </pre>
+            )}
+          </>
         )}
         {result && !succeeded && !result.outcome?.cancelled && (
           <div className="callout error selectable" style={{ marginTop: 10 }}>

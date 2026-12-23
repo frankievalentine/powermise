@@ -1,42 +1,46 @@
-import { useState, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { Check, Copy } from "lucide-react";
-import { PLATFORMS, PLATFORM_LABEL, type Platform, type ToolProvider } from "../api";
-import { PROVIDER_HINT, PROVIDER_LABEL, monogramColors, monogramLetters } from "../catalog";
+import { type ToolProvider } from "../api";
+import { PROVIDER_HINT, PROVIDER_LABEL, monogramLetters } from "../catalog";
+import { logoFor } from "../logo";
 
-export function Monogram({ id, title, size = 36 }: { id: string; title: string; size?: number }) {
-  const [from, to] = monogramColors(id);
+/** The tile beside a name: the project's logo when there is one, or else its
+ *  letters. `plain` is for names people choose (folders, skills), which can
+ *  match a brand they have nothing to do with. */
+export function Monogram({
+  id,
+  title,
+  size = 36,
+  plain = false,
+}: {
+  id: string;
+  title: string;
+  size?: number;
+  plain?: boolean;
+}) {
+  const logo = plain ? null : logoFor(id);
   return (
     <div
-      className="monogram"
+      className={`monogram${logo ? " logo" : ""}`}
       aria-hidden
-      style={{
-        width: size,
-        height: size,
-        fontSize: size * 0.4,
-        background: `linear-gradient(180deg, ${from}, ${to})`,
-      }}
+      style={
+        {
+          width: size,
+          height: size,
+          fontSize: size * 0.38,
+          "--logo-light": logo?.light,
+          "--logo-dark": logo?.dark,
+        } as CSSProperties
+      }
     >
-      {monogramLetters(title)}
+      {logo ? (
+        <svg viewBox="0 0 24 24" width={size * 0.58} height={size * 0.58} fill="currentColor">
+          <path d={logo.path} />
+        </svg>
+      ) : (
+        monogramLetters(title)
+      )}
     </div>
-  );
-}
-
-export function PlatformChips({ supported }: { supported: Platform[] }) {
-  return (
-    <span className="platforms">
-      {PLATFORMS.map((platform) => {
-        const on = supported.includes(platform);
-        return (
-          <span
-            key={platform}
-            className={`platform-chip${on ? "" : " off"}`}
-            title={`${PLATFORM_LABEL[platform]}: ${on ? "supported" : "not supported"}`}
-          >
-            {PLATFORM_LABEL[platform]}
-          </span>
-        );
-      })}
-    </span>
   );
 }
 

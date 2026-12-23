@@ -31,7 +31,7 @@ export function HarnessesTabs({
       current={current}
       onSelect={(kind) => context.navigate({ kind })}
       tabs={[
-        { value: "harnesses", label: "Harnesses" },
+        { value: "harnesses", label: "AI Agents" },
         { value: "mcp", label: "MCP Servers" },
         { value: "integrations", label: "Plugins" },
         { value: "skills", label: "Skills" },

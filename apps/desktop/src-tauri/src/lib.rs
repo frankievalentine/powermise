@@ -7,6 +7,7 @@
 //!   other managers, and installing mise itself on first run.
 //! - `setups`: AI Setups — the curated catalog compiled into one mise config
 //!   fragment, `conf.d/powermise-<name>.toml`, that mise then applies.
+//! - `shell`: whether the person's shell turns mise on, and adding the line.
 //! - This module: shared environment helpers and app startup.
 mod machine;
 mod macos;
@@ -16,6 +17,7 @@ mod newer_tools;
 mod plugins;
 mod projects;
 mod setups;
+mod shell;
 mod skills;
 mod system;
 mod terminal;
@@ -242,6 +244,7 @@ pub fn run() {
             projects::project_overview,
             projects::task_details,
             projects::project_updates,
+            projects::projects_missing_tools,
             projects::generate_preview,
             projects::open_terminal,
             setups::get_catalog,
@@ -253,6 +256,9 @@ pub fn run() {
             setups::save_selection,
             setups::export_setup,
             system::system_checks,
+            system::apple_installer_open,
+            shell::shell_setup,
+            shell::turn_on_shell,
             updater::app_version,
             updater::check_app_update,
             updater::install_app_update,

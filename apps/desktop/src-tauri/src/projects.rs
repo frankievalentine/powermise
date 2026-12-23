@@ -117,13 +117,65 @@ pub async fn project_updates() -> CommandResult<Vec<ProjectUpdates>> {
     .map_err(message)?
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectMissingTools {
+    path: PathBuf,
+    name: String,
+    tools: Vec<String>,
+}
+
+/// The tools `project`'s own config asks for that aren't installed. Missing
+/// global tools show in every project's list, so those are left out.
+fn missing_tools(project: &Path, inventory: &ToolInventory) -> Vec<String> {
+    inventory
+        .iter()
+        .filter(|(_, versions)| {
+            versions.iter().any(|version| {
+                !version.installed
+                    && version
+                        .source
+                        .as_ref()
+                        .is_some_and(|source| source.path.starts_with(project))
+            })
+        })
+        .map(|(tool, _)| tool.clone())
+        .collect()
+}
+
+/// For every saved, trusted project: what `mise install` would add
+/// (`mise ls --json`). Untrusted or missing folders are skipped, and none of
+/// them counts as opened.
+#[tauri::command]
+pub async fn projects_missing_tools() -> CommandResult<Vec<ProjectMissingTools>> {
+    tauri::async_runtime::spawn_blocking(|| {
+        let client = crate::mise_commands::client()?;
+        let store = load_store()?;
+        Ok(store
+            .projects
+            .iter()
+            .filter(|project| project.path.is_dir())
+            .filter_map(|project| {
+                let tools = missing_tools(&project.path, &client.tools(Some(&project.path)).ok()?);
+                (!tools.is_empty()).then(|| ProjectMissingTools {
+                    name: folder_name(&project.path),
+                    path: project.path.clone(),
+                    tools,
+                })
+            })
+            .collect())
+    })
+    .await
+    .map_err(message)?
+}
+
 /// Saved projects, most recently opened first.
 #[tauri::command]
 pub fn list_projects() -> CommandResult<Vec<ProjectEntry>> {
     let mut store = load_store()?;
     store
         .projects
-        .sort_by(|a, b| b.last_opened_at.cmp(&a.last_opened_at));
+        .sort_by_key(|project| std::cmp::Reverse(project.last_opened_at));
     Ok(store.projects.iter().map(ProjectEntry::from).collect())
 }
 
@@ -530,4 +582,25 @@ pub async fn task_details(path: PathBuf, task: String) -> CommandResult<TaskDeta
     })
     .await
     .map_err(message)?
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn missing_tools_are_the_projects_own() {
+        // Real `mise ls --json` output: jq 1.7.1 is installed, but the project
+        // asks for 1.8 and shellcheck, and has neither.
+        let inventory: ToolInventory = serde_json::from_str(include_str!(
+            "../../../../crates/powermise-mise/tests/fixtures/2026.12.15/ls-project.json"
+        ))
+        .unwrap();
+        assert_eq!(
+            missing_tools(Path::new("/Users/demo/code/app"), &inventory),
+            ["jq", "shellcheck"]
+        );
+        // Another folder's config asked for them.
+        assert!(missing_tools(Path::new("/Users/demo/code/other"), &inventory).is_empty());
+    }
 }

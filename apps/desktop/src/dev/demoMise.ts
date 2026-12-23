@@ -7,7 +7,10 @@ import {
   demoHasMise,
   demoMachine,
   demoImport,
+  demoInstallPackage,
   demoInstalledPackage,
+  demoOffline,
+  demoShellOn,
   describeMachineAction,
   NOT_A_MACHINE_COMMAND,
   performMachineAction,
@@ -17,11 +20,13 @@ import {
   describeProjectAction,
   NOT_A_PROJECT_COMMAND,
   performProjectAction,
+  projectsMissingTools,
 } from "./demoProjects";
 import type {
   ActivityEntry,
   AgentCli,
   Doctor,
+  ImportSource,
   MiseAction,
   MiseInfo,
   OutdatedReport,
@@ -88,7 +93,8 @@ const machine = new Map<string, { version: string; global: boolean }[]>([
 
 const selfUpdateAvailable = true;
 const autoUpdate = new Set<string>();
-let miseVersion = "2026.10.8";
+// `?oldmise`: older than powermise supports.
+let miseVersion = new URLSearchParams(globalThis.location?.search ?? "").has("oldmise") ? "2026.3.4" : "2026.10.8";
 const activityLog: ActivityEntry[] = [];
 let nextJob = 0;
 
@@ -146,7 +152,7 @@ function remoteVersions(tool: string): RemoteVersion[] {
 function doctor(): Doctor {
   return {
     version: `${miseVersion} macos-arm64`,
-    activated: !new URLSearchParams(window.location.search).has("notActivated"),
+    activated: demoShellOn,
     shims_on_path: true,
     self_update_available: selfUpdateAvailable,
     config_files: [GLOBAL_CONFIG, `${HOME}/code/web-app/mise.toml`],
@@ -154,6 +160,14 @@ function doctor(): Doctor {
     warnings: [],
     shell: { name: "/bin/zsh", version: "zsh 5.9" },
   };
+}
+
+/** The link and default commands for version-manager picks. */
+function versionCommands(versions: [ImportSource, string, boolean][]): string[] {
+  return versions.flatMap(
+    ([source, tool, makeDefault]) =>
+      describeMachineAction({ kind: "importVersions", source, tool, makeDefault })?.split(" && ") ?? [],
+  );
 }
 
 function describe(action: MiseAction): string {
@@ -184,12 +198,14 @@ function describe(action: MiseAction): string {
       return "mise prune --tools --yes";
     case "importDryRun":
       return [
+        // Like the app: links and defaults are listed, not run.
+        ...(!action.tools.length && !action.packages.length ? ["# Lists the commands Import would run; runs nothing"] : []),
         ...(action.tools.length ? [`mise install --dry-run ${action.tools.map(([tool, version]) => `${tool}@${version}`).join(" ")}`] : []),
         ...(action.packages.length ? [`mise bootstrap packages apply --dry-run ${action.packages.join(" ")}`] : []),
       ].join(" && ");
     case "applyImport":
       return [
-        ...action.versions.map(([source, tool]) => `mise sync/link ${tool} (${source})`),
+        ...versionCommands(action.versions),
         ...(action.tools.length ? [`mise install ${action.tools.map(([tool, version]) => `${tool}@${version}`).join(" ")}`] : []),
         ...(action.packages.length ? [`mise bootstrap packages apply --yes ${action.packages.join(" ")}`] : []),
       ].join(" && ");
@@ -202,9 +218,9 @@ function describe(action: MiseAction): string {
     case "uninstall":
       return `mise uninstall ${action.tool}@${action.version}`;
     case "upgrade":
-      return action.tool ? `mise upgrade --global --bump ${action.tool}` : "mise upgrade --global --bump";
+      return `mise upgrade --global --bump ${action.tools.join(" ")}`;
     case "upgradeProject":
-      return `cd ${action.project.replace("/Users/demo", "~")} && mise upgrade --local --bump${action.tool ? ` ${action.tool}` : ""}`;
+      return `cd ${action.project.replace("/Users/demo", "~")} && mise upgrade --local --bump ${action.tools.join(" ")}`;
     case "selfUpdate":
       return "mise self-update --yes";
     case "updateMiseWithManager":
@@ -276,14 +292,24 @@ function perform(action: MiseAction): string[] {
       return [
         ...action.tools.map(([tool, version]) => `mise ${tool}@${version} ⇢ would install`),
         ...action.packages.map((spec) => `mise ${spec}: ${demoInstalledPackage(spec) ? "already installed" : "would install"}`),
+        ...(action.versions.length
+          ? [
+              "mise has no dry run for linking versions, so these didn't run. Import would run:",
+              ...versionCommands(action.versions).map((command) => `  ${command}`),
+            ]
+          : []),
       ];
     case "applyImport": {
       const lines: string[] = [];
       for (const [source, tool, makeDefault] of action.versions) {
         lines.push(...perform({ kind: "importVersions", source, tool, makeDefault }));
       }
-      for (const [tool, version] of action.tools) lines.push(...perform({ kind: "useGlobal", tool, version }));
-      lines.push(...action.packages.map((spec) => `mise ${spec}: ${demoInstalledPackage(spec) ? "already installed" : "✓ installed"}`));
+      // Import lists tools in its own file, so there's no config.toml line here.
+      for (const [tool, version] of action.tools) lines.push(...perform({ kind: "useGlobal", tool, version }).slice(0, -1));
+      for (const spec of action.packages) {
+        lines.push(`mise ${spec}: ${demoInstalledPackage(spec) ? "already installed" : "✓ installed"}`);
+        demoInstallPackage(spec);
+      }
       return lines;
     }
     case "useGlobalMany":
@@ -311,7 +337,7 @@ function perform(action: MiseAction): string[] {
     }
     case "upgrade": {
       const report = outdated();
-      const tools = action.tool ? [action.tool] : Object.keys(report);
+      const tools = action.tools;
       const lines: string[] = [];
       for (const tool of tools) {
         const target = report[tool]?.bump ?? report[tool]?.latest;
@@ -338,6 +364,7 @@ function perform(action: MiseAction): string[] {
   }
 }
 
+const cancels = new Map<number, () => void>();
 function run(action: MiseAction): number {
   const id = ++nextJob;
   const entry: ActivityEntry = {
@@ -349,18 +376,24 @@ function run(action: MiseAction): number {
     error: null,
   };
   activityLog.push(entry);
-  const lines = perform(action);
+  const fails = demoOffline && ["installMise", "selfUpdate", "systemFix", "applyImport"].includes(action.kind);
+  const lines = fails ? ["curl: (6) Could not resolve host: mise.run"] : perform(action);
+  const timers: ReturnType<typeof setTimeout>[] = [];
   lines.forEach((text, index) => {
-    setTimeout(
+    timers.push(setTimeout(
       () => browserEvents.emit("mise-output", { jobId: id, stream: "stderr", text } satisfies OutputEvent),
       260 + index * 320,
-    );
+    ));
   });
-  setTimeout(() => {
+  const end = (outcome: ActivityEntry["outcome"]) => {
+    timers.forEach(clearTimeout);
+    cancels.delete(id);
     entry.finishedAt = Date.now();
-    entry.outcome = { success: true, code: 0, cancelled: false };
+    entry.outcome = outcome;
     browserEvents.emit("mise-finished", { ...entry });
-  }, 420 + lines.length * 320);
+  };
+  timers.push(setTimeout(() => end({ success: !fails, code: fails ? 6 : 0, cancelled: false }), 420 + lines.length * 320));
+  cancels.set(id, () => end({ success: false, code: null, cancelled: true }));
   return id;
 }
 
@@ -387,7 +420,7 @@ export function demoMise(command: string, args: Record<string, unknown>): unknow
         latest: "2026.10.10",
         minimum: "2026.7.18",
         recommended: "2026.10.0",
-        supported: true,
+        supported: miseVersion >= "2026.7.18" || miseVersion.startsWith("2026.10"),
         recommendedMet: miseVersion.startsWith("2026.10"),
         updateAvailable: miseVersion !== "2026.10.10",
         updater: { kind: "unknown" },
@@ -407,6 +440,7 @@ export function demoMise(command: string, args: Record<string, unknown>): unknow
     case "run_action":
       return run(args.action as MiseAction);
     case "cancel_job":
+      cancels.get(args.jobId as number)?.();
       return undefined;
     case "activity":
       return [...activityLog].reverse();
@@ -433,6 +467,8 @@ export function demoMise(command: string, args: Record<string, unknown>): unknow
     }
     case "backends":
       return ["aqua", "asdf", "cargo", "conda", "core", "dotnet", "gem", "github", "gitlab", "go", "npm", "pypi", "spm", "http", "ubi", "vfox"];
+    case "projects_missing_tools":
+      return projectsMissingTools();
     case "project_updates":
       return [
         {

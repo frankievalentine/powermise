@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ArrowUpCircle, Compass, Loader2, Trash2 } from "lucide-react";
+import { Compass, Loader2, Trash2 } from "lucide-react";
 import type { AppContext } from "../../App";
 import { homeFrom, isGlobalPath, sourceLabel, upgradeTarget } from "../../mise";
 import { Monogram } from "../../components/ui";
@@ -25,7 +25,6 @@ export function InstalledView({ context, query }: { context: AppContext; query: 
 
   const inUse = tools.filter((tool) => tool.versions.some((version) => version.source));
   const unused = tools.filter((tool) => !tool.versions.some((version) => version.source));
-  const outdatedCount = Object.keys(mise.outdated ?? {}).length;
   const [cleanupOpen, setCleanupOpen] = useState(false);
 
   const row = (tool: (typeof tools)[number]) => {
@@ -46,15 +45,23 @@ export function InstalledView({ context, query }: { context: AppContext; query: 
         </div>
         <div className="row-trailing">
           {missing && <span className="badge orange">Not installed</span>}
-          {outdated && (
-            <span className="badge accent" title={`Update available: ${upgradeTarget(outdated)}`}>
-              <ArrowUpCircle size={11} /> {upgradeTarget(outdated)}
-            </span>
+          {/* Most tools are global; only somewhere else is worth saying. */}
+          {shown.source && !isGlobalPath(shown.source.path, env.miseConfigDir) && (
+            <span className="badge">{sourceLabel(shown, env.miseConfigDir, home)}</span>
           )}
-          <span className="badge">{sourceLabel(shown, env.miseConfigDir, home)}</span>
           <span className="mono version-pill">{shown.version}</span>
+          {outdated && (
+            <>
+              <span aria-hidden>→</span>
+              <span className="mono version-pill accent" title={`Update available: ${upgradeTarget(outdated)}`}>
+                {upgradeTarget(outdated)}
+              </span>
+            </>
+          )}
           {tool.versions.length > 1 && (
-            <span className="row-subtitle">+{tool.versions.length - 1}</span>
+            <span className="row-subtitle" title={`${tool.versions.length} versions installed`}>
+              +{tool.versions.length - 1}
+            </span>
           )}
         </div>
       </button>
@@ -76,11 +83,6 @@ export function InstalledView({ context, query }: { context: AppContext; query: 
             {mise.inventory && (
               <button className="button large" onClick={() => setCleanupOpen(true)}>
                 <Trash2 size={14} /> Clean Up…
-              </button>
-            )}
-            {outdatedCount > 0 && (
-              <button className="button large" onClick={() => navigate({ kind: "updates" })}>
-                <ArrowUpCircle size={15} /> {outdatedCount} {outdatedCount === 1 ? "update" : "updates"}
               </button>
             )}
           </div>

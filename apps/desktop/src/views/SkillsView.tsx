@@ -168,7 +168,7 @@ export function SkillsView({ context, query }: { context: AppContext; query: str
                 <div className="list">
                   {installed.map((skill) => (
                     <div className="list-row" key={skill.name}>
-                      <Monogram id={skill.name} title={skill.name} size={28} />
+                      <Monogram plain id={skill.name} title={skill.name} size={28} />
                       <div className="row-main">
                         <div className="row-title">{skill.name}</div>
                         <div className="row-subtitle" style={{ whiteSpace: "normal" }}>
@@ -199,7 +199,7 @@ export function SkillsView({ context, query }: { context: AppContext; query: str
             <div className="list">
               {suggested.map((skill) => (
                 <div className="list-row" key={`${skill.source}/${skill.name}`}>
-                  <Monogram id={skill.name} title={skill.name} size={28} />
+                  <Monogram plain id={skill.name} title={skill.name} size={28} />
                   <div className="row-main">
                     <div className="row-title">{skill.name}</div>
                     <div className="row-subtitle" style={{ whiteSpace: "normal" }}>

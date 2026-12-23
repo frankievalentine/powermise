@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import {
   ArrowRight,
+  ArrowUpCircle,
   CheckCircle2,
   Circle,
   Compass,
@@ -16,6 +17,7 @@ import { pendingImports } from "../components/machine";
 import type { AppContext } from "../App";
 import { useAsync } from "../hooks";
 import { healthSummary, systemIssues } from "../health";
+import { isMajorUpgrade } from "../mise";
 
 const CHECKLIST_HIDDEN = "powermise.checklistHidden";
 
@@ -34,6 +36,10 @@ export function HomeView({ context }: { context: AppContext }) {
   const github = useAsync(() => (env.misePath ? api.githubStatus() : Promise.resolve(null)), [mise.revision, env.misePath]);
   const imports = useAsync(() => (env.misePath ? api.detectImports() : Promise.resolve([])), [mise.revision, env.misePath]);
   const activity = useAsync(() => api.activity(), [mise.revision]);
+  const unready = useAsync(
+    () => (env.misePath ? api.projectsMissingTools() : Promise.resolve([])),
+    [mise.revision, env.misePath, projects.length],
+  );
 
   const installed = Object.keys(mise.inventory ?? {}).length;
   const updates = Object.keys(mise.outdated ?? {}).length;
@@ -45,7 +51,7 @@ export function HomeView({ context }: { context: AppContext }) {
       title: "Turn mise on in your terminal",
       detail: "So terminals switch tool versions as you move between projects.",
       done: !!mise.doctor?.activated,
-      action: { label: "Show me how", run: () => navigate({ kind: "health" }) },
+      action: { label: "Turn It On", run: () => navigate({ kind: "welcome" }) },
     },
     {
       id: "tool",
@@ -86,11 +92,57 @@ export function HomeView({ context }: { context: AppContext }) {
       detail: "Claude, Codex, Gemini, and others, with everything they need.",
       done: selections.length > 0,
       optional: true,
-      action: { label: "Browse Harnesses", run: () => navigate({ kind: "harnesses" }) },
+      action: { label: "Browse AI Agents", run: () => navigate({ kind: "harnesses" }) },
     },
   ];
   const remaining = steps.filter((step) => !step.done && !step.optional).length;
-  const showChecklist = !hidden && steps.some((step) => !step.done);
+  // The optional steps don't keep the checklist around once the rest is done.
+  const showChecklist = !hidden && remaining > 0;
+
+  // After setup, what's worth doing now takes the checklist's place.
+  const outdated = Object.values(mise.outdated ?? {});
+  const major = outdated.filter(isMajorUpgrade);
+  const routine = outdated.length - major.length;
+  const attention: Attention[] = [
+    ...(health.count
+      ? [
+          {
+            id: "health",
+            icon: <HeartPulse size={18} color="var(--orange)" />,
+            title: `${health.count} ${health.count === 1 ? "thing" : "things"} in Health to look at`,
+            detail: "Something about how mise is set up on this computer.",
+            action: { label: "Open Health", run: () => navigate({ kind: "health" }) },
+          },
+        ]
+      : []),
+    ...(unready.data ?? []).map((project) => ({
+      id: `project:${project.path}`,
+      icon: <Folder size={18} />,
+      title: `${project.name} is missing ${project.tools.length === 1 ? project.tools[0] : `${project.tools.length} tools`}`,
+      detail:
+        project.tools.length === 1
+          ? "Its config asks for it, but it isn’t installed."
+          : `Not installed: ${project.tools.join(", ")}.`,
+      action: { label: "Open Project", run: () => navigate({ kind: "project", path: project.path }) },
+    })),
+    ...(outdated.length
+      ? [
+          {
+            id: "updates",
+            icon: <ArrowUpCircle size={18} />,
+            title: `${outdated.length} ${outdated.length === 1 ? "update" : "updates"} ready`,
+            detail: [
+              routine ? `${routine} routine` : "",
+              major.length ? `${major.length} major: ${major.map((entry) => entry.name).join(", ")}` : "",
+            ]
+              .filter(Boolean)
+              .join(" · "),
+            action: { label: "See Updates", run: () => navigate({ kind: "updates" }) },
+          },
+        ]
+      : []),
+  ];
+  const checked = !!mise.outdated && !!mise.doctor && !!unready.data;
 
   const hide = () => {
     setHidden(true);
@@ -159,6 +211,34 @@ export function HomeView({ context }: { context: AppContext }) {
           </section>
         )}
 
+        {!showChecklist && env.misePath && (attention.length > 0 || checked) && (
+          <section className="section">
+            <h2 className="section-title">{attention.length ? "Worth a look" : "Nothing needs you"}</h2>
+            <div className="list prose">
+              {attention.map((item) => (
+                <div className="list-row" key={item.id}>
+                  {item.icon}
+                  <div className="row-main">
+                    <div className="row-title">{item.title}</div>
+                    <div className="row-subtitle">{item.detail}</div>
+                  </div>
+                  <button className="button" onClick={item.action.run}>
+                    {item.action.label}
+                  </button>
+                </div>
+              ))}
+              {attention.length === 0 && (
+                <div className="list-row">
+                  <CheckCircle2 size={18} className="outcome-icon succeeded" />
+                  <div className="row-main">
+                    <div className="row-title">Your tools are up to date and mise is healthy</div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </section>
+        )}
+
         <section className="section">
           <h2 className="section-title">At a glance</h2>
           <div className="grid home-glance">
@@ -167,7 +247,6 @@ export function HomeView({ context }: { context: AppContext }) {
               title="My Tools"
               value={installed ? `${installed} installed` : "None yet"}
               note={updates ? `${updates} ${updates === 1 ? "update" : "updates"} ready` : "Everything up to date"}
-              attention={updates > 0}
               onClick={() => navigate({ kind: updates ? "updates" : "installed" })}
             />
             <Glance
@@ -175,7 +254,6 @@ export function HomeView({ context }: { context: AppContext }) {
               title="Health"
               value={health.count ? `${health.count} to look at` : "All good"}
               note={mise.info?.version ? `mise ${mise.info.version.split(" ")[0]}` : "mise not found"}
-              attention={health.count > 0}
               onClick={() => navigate({ kind: "health" })}
             />
             <Glance
@@ -236,6 +314,14 @@ export function HomeView({ context }: { context: AppContext }) {
   );
 }
 
+interface Attention {
+  id: string;
+  icon: ReactNode;
+  title: string;
+  detail: string;
+  action: { label: string; run: () => void };
+}
+
 interface Step {
   id: string;
   title: string;
@@ -250,18 +336,16 @@ function Glance({
   title,
   value,
   note,
-  attention,
   onClick,
 }: {
   icon: ReactNode;
   title: string;
   value: string;
   note: string;
-  attention?: boolean;
   onClick: () => void;
 }) {
   return (
-    <button className={`card glance${attention ? " attention" : ""}`} onClick={onClick}>
+    <button className="card glance" onClick={onClick}>
       <div className="glance-head">
         {icon}
         <span>{title}</span>

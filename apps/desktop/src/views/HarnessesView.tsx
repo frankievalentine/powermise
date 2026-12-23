@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
-import { PLATFORM_LABEL } from "../api";
+import { PLATFORM_LABEL, type Platform } from "../api";
 import type { AppContext } from "../App";
 import { categoryLabel, isAvailable } from "../catalog";
-import { Monogram, PlatformChips, Segmented } from "../components/ui";
+import { Monogram, Segmented } from "../components/ui";
 import { HarnessesTabs } from "../components/SectionTabs";
 
 type Filter = "all" | "terminal" | "ide" | "gui";
@@ -13,6 +13,15 @@ const FILTERS: { value: Filter; label: string }[] = [
   { value: "ide", label: "Editors" },
   { value: "gui", label: "Desktop Apps" },
 ];
+
+/** Whether it works here is what matters on a card; an agent's own page
+ *  lists every platform. */
+const THIS_COMPUTER: Record<Platform, string> = {
+  darwin: "Works on this Mac",
+  win32: "Works on this PC",
+  linux: "Works on this computer",
+  wsl: "Works on this computer",
+};
 
 export function HarnessesView({ context, query }: { context: AppContext; query: string }) {
   const { catalog, env, navigate } = context;
@@ -42,13 +51,13 @@ export function HarnessesView({ context, query }: { context: AppContext; query: 
         <HarnessesTabs context={context} current="harnesses" />
         <div className="page-header">
           <div>
-            <h1 className="page-title">Harnesses</h1>
+            <h1 className="page-title">AI Agents</h1>
             <p className="page-subtitle">
-              The apps and CLIs that run AI coding agents (Claude Code, Codex, Cursor…). Pick the ones you want
-              and powermise installs everything they need with mise.
+              Coding agents like Claude Code, Codex, and Cursor. Pick the ones you want and powermise installs
+              everything they need with mise.
             </p>
           </div>
-          <Segmented label="Filter harnesses" value={filter} options={FILTERS} onChange={setFilter} />
+          <Segmented label="Filter AI agents" value={filter} options={FILTERS} onChange={setFilter} />
         </div>
 
         {harnesses.length === 0 ? (
@@ -89,7 +98,11 @@ export function HarnessesView({ context, query }: { context: AppContext; query: 
                   </div>
                   <p className="card-description">{harness.description}</p>
                   <div className="card-foot">
-                    <PlatformChips supported={harness.supported_platforms} />
+                    <span>
+                      {available
+                        ? THIS_COMPUTER[env.hostTarget]
+                        : `Works on ${harness.supported_platforms.map((platform) => PLATFORM_LABEL[platform]).join(", ")}`}
+                    </span>
                     <span>
                       {adds.length ? adds.join(" · ") : "Nothing extra to install"}
                     </span>
