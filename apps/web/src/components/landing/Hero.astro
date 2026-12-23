@@ -3,7 +3,7 @@ import Arrow from './Arrow.astro';
 // The hero introduces the app; the live demo directly below is the proof.
 // The download button and install command follow the visitor's OS (see the
 // script below); without JavaScript they point at the install guide.
-const releases = 'https://github.com/frankievalentine/powermise/releases';
+const repo = 'https://github.com/frankievalentine/powermise';
 ---
 
 <section class="home-hero" aria-labelledby="hero-heading">
@@ -20,10 +20,9 @@ const releases = 'https://github.com/frankievalentine/powermise/releases';
       <a class="button button-primary" href="/getting-started/" data-download>
         <span data-download-label>Download powermise</span>
       </a>
-      <a class="button button-secondary" href="#demo"
-        ><span class="hero-demo-wide">Try the live demo</span><span class="hero-demo-phone">Take the tour</span>
-        <Arrow direction="down" /></a
-      >
+      <a class="button button-secondary" href={repo} target="_blank" rel="noopener noreferrer">
+        View on GitHub <Arrow direction="up-right" />
+      </a>
     </div>
     <div class="hero-install">
       <code data-install-command>curl -fsSL https://powermise.pages.dev/install.sh | sh</code>
@@ -31,7 +30,7 @@ const releases = 'https://github.com/frankievalentine/powermise/releases';
     </div>
     <p class="hero-proof">
       <span aria-hidden="true">↳</span> Free and open source. Not affiliated with mise.
-      <a href={`${releases}/latest`}>Other platforms</a>
+      <a href={`${repo}/releases/latest`}>Other platforms</a>
     </p>
   </div>
 </section>
@@ -42,7 +41,9 @@ const releases = 'https://github.com/frankievalentine/powermise/releases';
   // The right installer and install command for this visitor's OS.
   const latest = 'https://github.com/frankievalentine/powermise/releases/latest/download';
   const agent = navigator.userAgent;
-  const os = /Windows/i.test(agent) ? 'windows' : /Mac OS X|Macintosh/i.test(agent) ? 'macos' : /Linux|X11/i.test(agent) && !/Android/i.test(agent) ? 'linux' : null;
+  // iPhones say "like Mac OS X", and iPads say they're Macs; neither can install it.
+  const appleTouch = /iPhone|iPad|iPod/i.test(agent) || (/Macintosh/i.test(agent) && navigator.maxTouchPoints > 1);
+  const os = appleTouch ? null : /Windows/i.test(agent) ? 'windows' : /Mac OS X|Macintosh/i.test(agent) ? 'macos' : /Linux|X11/i.test(agent) && !/Android/i.test(agent) ? 'linux' : null;
   const downloads = {
     macos: { label: 'Download for macOS', file: 'powermise-macos-universal.dmg' },
     windows: { label: 'Download for Windows', file: 'powermise-windows-x64-setup.exe' },

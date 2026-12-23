@@ -4,21 +4,24 @@ description: Install a curated AI coding environment — Claude, Codex, Gemini, 
 ---
 
 AI Setups is the part of powermise that sets up AI coding agents. Pick the
-harnesses you want — Claude, Codex, Gemini, Cursor, and others — and powermise
+agents you want — Claude, Codex, Gemini, Cursor, and others — and powermise
 installs everything they need through mise: the agent's CLI, the runtimes it
 depends on, and optional desktop apps. AI Setups need mise 2026.10 or newer;
 **Health** updates mise in one click.
+
+The setup files and the reference pages call an agent's app or CLI a
+**harness**.
 
 ## In the app
 
 Under **AI Setups** in the sidebar:
 
-- **Browse** — the harnesses, the apps and CLIs that run AI coding agents
-  (Claude Code, Codex, Cursor…), with what each one installs on each platform,
+- **Browse** — the AI agents (Claude Code, Codex, Cursor…), with what each one
+  installs on each platform,
   and tabs for the **MCP Servers**, **Plugins**, and **Skills** they can bring
   along.
 - **Your setups** — listed below it. Create one with **+**, pick
-  harnesses, and the side panel shows exactly what will be installed.
+  agents, and the side panel shows exactly what will be installed.
   **Export…** on a setup's page saves it as a file; **Import a Setup File…** in
   a new setup opens one from another computer.
 

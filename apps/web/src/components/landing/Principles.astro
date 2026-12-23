@@ -1,18 +1,113 @@
 ---
 import Arrow from './Arrow.astro';
-const principles = [
+
+// Three promises, each played out on one diagram: the app and the terminal on
+// the left, mise in the middle, what mise keeps on the right. Picking a
+// promise swaps its steps in; a step lights the parts and lines it involves.
+// Every step is in the page as text, so it reads without the script or the
+// animation.
+type Part = 'app' | 'terminal' | 'mise' | 'config' | 'tools';
+/** A line between two parts, in the direction things move. */
+type Flow = [Part, Part];
+
+interface Step {
+  text: string;
+  command?: string;
+  parts: Part[];
+  flows?: Flow[];
+  /** What a part holds from this step on. */
+  holds?: Partial<Record<Part, string>>;
+}
+
+const scenes: { title: string; body: string; config: string; closed?: number[]; steps: Step[] }[] = [
   {
     title: 'mise stays in charge',
-    body: 'powermise reads mise’s own output and changes things only by running mise. It never edits your mise config files behind your back.',
+    body: 'powermise changes things only by running mise, and you see each command first.',
+    config: 'Your mise config',
+    steps: [
+      { text: 'You click Install on deno.', parts: ['app'] },
+      { text: 'powermise shows you the command, and waits.', command: 'mise use -g deno@2.5.6', parts: ['app'] },
+      {
+        text: 'mise downloads deno and adds it to your config.',
+        parts: ['mise', 'config', 'tools'],
+        flows: [['app', 'mise'], ['mise', 'config'], ['mise', 'tools']],
+        holds: { config: 'deno = "2.5.6"', tools: 'deno 2.5.6' },
+      },
+      {
+        text: 'powermise asks mise what’s there, and shows you the answer.',
+        command: 'mise ls --json',
+        parts: ['app', 'mise'],
+        flows: [['mise', 'app']],
+        holds: { app: 'deno 2.5.6' },
+      },
+    ],
   },
   {
     title: 'Nothing trusted for you',
-    body: 'mise asks before it trusts a project’s config. So does powermise — every time, with what that config would run.',
+    body: 'A project’s config can run code. You see what’s inside before mise loads it.',
+    config: 'The project’s config',
+    steps: [
+      { text: 'You add a project folder.', parts: ['app'] },
+      {
+        text: 'powermise reads its config as plain text. Nothing in it runs.',
+        parts: ['app', 'config'],
+        flows: [['config', 'app']],
+        holds: { config: 'mise.toml' },
+      },
+      {
+        text: 'You see its hooks, variables, and tasks, and decide.',
+        parts: ['app'],
+        holds: { app: 'Trust this folder?' },
+      },
+      {
+        text: 'mise loads it only once you choose Trust.',
+        command: 'mise trust',
+        parts: ['mise', 'config'],
+        flows: [['app', 'mise'], ['mise', 'config']],
+        holds: { config: 'Trusted' },
+      },
+    ],
   },
   {
     title: 'Your terminal keeps working',
-    body: 'There’s no second source of truth. Anything you do in the app, you can see, repeat, or undo with mise directly.',
+    body: 'The app and your terminal use the same mise, so neither can fall behind.',
+    config: 'Your mise config',
+    closed: [0, 1, 2],
+    steps: [
+      { text: 'Quit powermise. mise still has everything.', parts: ['mise', 'config', 'tools'], holds: { config: 'jq = "1.7.1"', tools: 'jq 1.7.1' } },
+      { text: 'Upgrade jq from your terminal, as always.', command: 'mise upgrade --bump jq', parts: ['terminal', 'mise'], flows: [['terminal', 'mise']] },
+      {
+        text: 'mise changes the same config and the same tools.',
+        parts: ['mise', 'config', 'tools'],
+        flows: [['mise', 'config'], ['mise', 'tools']],
+        holds: { config: 'jq = "1.8.1"', tools: 'jq 1.8.1' },
+      },
+      {
+        text: 'Open powermise again, and it shows the same thing.',
+        command: 'mise ls --json',
+        parts: ['app', 'mise'],
+        flows: [['mise', 'app']],
+        holds: { app: 'jq 1.8.1' },
+      },
+    ],
   },
+];
+
+const parts: { id: Part; label: string }[] = [
+  { id: 'app', label: 'powermise' },
+  { id: 'terminal', label: 'Your terminal' },
+  { id: 'mise', label: 'mise' },
+  { id: 'config', label: scenes[0].config },
+  { id: 'tools', label: 'Your tools' },
+];
+
+// The lines, in the diagram's percentages; the parts sit on their ends.
+const lines: { ends: Flow; d: string }[] = [
+  { ends: ['app', 'mise'], d: 'M17 22 C34 22 34 50 50 50' },
+  { ends: ['terminal', 'mise'], d: 'M17 78 C34 78 34 50 50 50' },
+  { ends: ['mise', 'config'], d: 'M50 50 C66 50 66 22 83 22' },
+  { ends: ['mise', 'tools'], d: 'M50 50 C66 50 66 78 83 78' },
+  { ends: ['app', 'config'], d: 'M17 22 C40 6 60 6 83 22' },
 ];
 ---
 
@@ -21,14 +116,141 @@ const principles = [
     <p class="section-label">How it works</p>
     <h2 class="section-heading" id="principles-heading">A window onto mise, not a replacement for it.</h2>
   </div>
-  <ol class="principles__list">
-    {principles.map((principle, index) => (
-      <li class="principle" data-reveal>
-        <span class="principle__index">{String(index + 1).padStart(2, '0')}</span>
-        <h3>{principle.title}</h3>
-        <p>{principle.body}</p>
-      </li>
-    ))}
-  </ol>
+
+  <div class="flow" data-flow data-scenes={JSON.stringify(scenes)} data-reveal>
+    <div class="flow__scenes" role="group" aria-label="Choose what to see">
+      {scenes.map((scene, index) => (
+        <button type="button" class="flow__scene" aria-pressed={index === 0 ? 'true' : 'false'} data-flow-scene={index}>
+          <strong>{scene.title}</strong>
+          <span>{scene.body}</span>
+        </button>
+      ))}
+    </div>
+
+    <div class="flow__panel">
+      <div class="flow__diagram" aria-hidden="true">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+          {lines.map((line) => (
+            <path d={line.d} data-flow-line={line.ends.join('-')} class:list={{ 'is-direct': line.ends.join('-') === 'app-config' }} />
+          ))}
+        </svg>
+        {parts.map((part) => (
+          <div class={`flow__part flow__part--${part.id}`} data-flow-part={part.id}>
+            <span data-flow-label>{part.label}</span>
+            <code data-flow-holds></code>
+          </div>
+        ))}
+      </div>
+
+      {scenes.map((scene, index) => (
+        <ol class="flow__steps" data-flow-steps={index} hidden={index !== 0} aria-label={scene.title}>
+          {scene.steps.map((step, stepIndex) => (
+            <li>
+              <button type="button" data-flow-step={stepIndex}>
+                <span class="flow__number">{stepIndex + 1}</span>
+                <span class="flow__text">
+                  {step.text}
+                  {step.command && <code>{step.command}</code>}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      ))}
+    </div>
+  </div>
+
   <a class="text-link" href="/how-it-works/">How powermise uses mise <Arrow /></a>
 </section>
+
+<script>
+  type Step = { parts: string[]; flows?: [string, string][]; holds?: Record<string, string> };
+  type Scene = { config: string; closed?: number[]; steps: Step[] };
+
+  const root = document.querySelector<HTMLElement>('[data-flow]');
+  if (root) {
+    const scenes: Scene[] = JSON.parse(root.dataset.scenes ?? '[]');
+    const sceneButtons = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-flow-scene]'));
+    const stepLists = Array.from(root.querySelectorAll<HTMLElement>('[data-flow-steps]'));
+    const parts = Array.from(root.querySelectorAll<HTMLElement>('[data-flow-part]'));
+    const lines = Array.from(root.querySelectorAll<SVGPathElement>('[data-flow-line]'));
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const STEP_MS = 2600;
+
+    let scene = 0;
+    let step = 0;
+    let timer: number | undefined;
+
+    const draw = () => {
+      const { config, closed, steps } = scenes[scene];
+      const now = steps[step];
+      sceneButtons.forEach((button, index) => button.setAttribute('aria-pressed', String(index === scene)));
+      stepLists.forEach((list, index) => {
+        list.hidden = index !== scene;
+        list.querySelectorAll('button').forEach((button, buttonIndex) => {
+          if (index === scene && buttonIndex === step) button.setAttribute('aria-current', 'step');
+          else button.removeAttribute('aria-current');
+        });
+      });
+      for (const part of parts) {
+        const id = part.dataset.flowPart ?? '';
+        part.classList.toggle('is-active', now.parts.includes(id));
+        part.classList.toggle('is-closed', id === 'app' && !!closed?.includes(step));
+        // The latest thing any step so far put here.
+        const held = steps.slice(0, step + 1).reduce((text, entry) => entry.holds?.[id] ?? text, '');
+        const holds = part.querySelector('[data-flow-holds]');
+        if (holds) holds.textContent = held;
+        const label = part.querySelector('[data-flow-label]');
+        if (id === 'config' && label) label.textContent = config;
+      }
+      for (const line of lines) {
+        const [from, to] = (line.dataset.flowLine ?? '').split('-');
+        const flows = now.flows ?? [];
+        line.classList.toggle('is-active', flows.some(([a, b]) => a === from && b === to));
+        line.classList.toggle('is-back', flows.some(([a, b]) => a === to && b === from));
+      }
+    };
+
+    const stop = () => window.clearInterval(timer);
+    // Plays a scene through once and rests on its last step.
+    const play = () => {
+      stop();
+      if (calm.matches) return;
+      timer = window.setInterval(() => {
+        if (step >= scenes[scene].steps.length - 1) return stop();
+        step += 1;
+        draw();
+      }, STEP_MS);
+    };
+
+    sceneButtons.forEach((button, index) =>
+      button.addEventListener('click', () => {
+        scene = index;
+        step = 0;
+        draw();
+        play();
+      }),
+    );
+    stepLists.forEach((list) =>
+      list.querySelectorAll<HTMLButtonElement>('[data-flow-step]').forEach((button) =>
+        button.addEventListener('click', () => {
+          stop();
+          step = Number(button.dataset.flowStep);
+          draw();
+        }),
+      ),
+    );
+
+    draw();
+    root.classList.add('is-ready');
+    const seen = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        seen.disconnect();
+        play();
+      },
+      { threshold: 0.5 },
+    );
+    seen.observe(root.querySelector('.flow__panel') ?? root);
+  }
+</script>

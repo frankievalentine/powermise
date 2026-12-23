@@ -56,6 +56,12 @@ could not verify…*). Click **Done**, then either:
 **Windows.** If **Windows protected your PC** appears, click **More info**, then
 **Run anyway**. The install script doesn't trigger this.
 
+Some Windows 11 PCs also have **Smart App Control**, which can block apps that
+aren't signed, powermise included, even when the install script installs them. It
+has no **Run anyway** and no way to allow one app. To check, open **Windows
+Security › App & browser control › Smart App Control settings**. If it's on, wait
+for a signed release rather than turning it off: it protects the whole PC.
+
 **Linux.** The `.deb` and `.rpm` install like any local package — nothing to
 approve (the install script uses them). An AppImage needs two things first:
 
@@ -68,15 +74,32 @@ approve (the install script uses them). An AppImage needs two things first:
 
 powermise runs [mise](https://mise.jdx.dev) for everything it does. If you
 don't have it, the Welcome screen installs it for you — mise's own installer on
-macOS and Linux, winget or Scoop on Windows — and shows the one line that turns
-it on in your terminal. powermise works with mise **2026.7.18 or newer**, and is
+macOS and Linux, winget or Scoop on Windows — then adds the one line that turns
+it on in your terminal, after showing it to you. powermise works with mise **2026.7.18 or newer**, and is
 designed around **2026.10 or newer**, the version a fresh install gets.
+
+### What your system may ask
+
+powermise runs as you, never as an administrator. It doesn't need Full Disk
+Access, Accessibility, or notifications. Your system may still ask about a few
+things, only when you use them:
+
+- **macOS** asks before powermise reads a project in Documents, Desktop,
+  Downloads, or on an external or network drive. If you say no, change it later
+  in **System Settings › Privacy & Security › Files and Folders**. Apple's
+  Command Line Tools install from Apple's own window.
+- **Windows** may ask you to allow the Git installer. Turning mise on in
+  PowerShell can mean allowing your own scripts (`RemoteSigned`), which changes
+  your account only. If your organization manages that, or **Controlled folder
+  access** protects Documents, Windows can refuse, and powermise tells you.
+- **Linux** asks for your password only to install system packages, in your own
+  terminal. powermise never sees it.
 
 ## 3. Look around
 
 After Welcome, powermise opens on **Home**, with a checklist that ticks itself off:
 
-1. Turn mise on in your terminal — Home shows the one line to add.
+1. Turn mise on in your terminal, if you skipped it in Welcome.
 2. Open **Discover**, pick a tool, and click **Install**. powermise shows the
    exact `mise use -g …` command first, then mise's own output while it runs.
 3. Add a project folder to see the tools and tasks it uses.

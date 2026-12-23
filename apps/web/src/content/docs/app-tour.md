@@ -9,29 +9,40 @@ time. When it finishes, every screen refreshes from mise.
 
 ## Welcome
 
-The first time powermise opens, Welcome fills the window and walks through five
-steps, each checked off when it's already true:
+The first time powermise opens, Welcome fills the window. It looks at your
+computer first, then goes through only what's missing, one step at a time. Each
+step shows exactly what it will do before you click, and the output while it
+runs. Everything after mise itself can be skipped and done later from
+[Health](#health).
 
-1. **Install mise**, if it's missing — mise's install script (`curl
-   https://mise.run | sh`) first on macOS and Linux, since that build updates
-   itself without a password, or Homebrew; winget or Scoop on Windows. The
-   sheet shows the exact command.
-2. **Developer basics** — what git and anything that compiles need (see
-   [Health](#health)), with a fix for whatever's missing.
-3. **Turn mise on in your terminal** — the line to add to your shell's startup
-   file: zsh, bash, fish, PowerShell, or Nushell. Command Prompt gets mise's
-   shims on your Path instead; for any other shell, powermise links to mise's
-   shell setup guide.
-4. **Bring over versions you already have** opens [Import](#import), so mise uses them without
-   downloading them again: nvm, nodenv, pyenv, uv, and Homebrew with
-   `mise sync`; fnm, Volta, n, nvm for Windows, rbenv, RVM, chruby, goenv, and
-   asdf (every tool it manages) with `mise link`, one version at a time.
-   Versions mise already has are skipped. When that manager had a default —
-   `nvm alias default`, `pyenv global`, asdf's `~/.tool-versions`, and so on —
-   **Bring Over + Use** makes it your mise default too (`mise use -g`).
-5. **Sign in GitHub downloads** (optional) — see [Health](#health).
+1. **Install mise**, or update it if it's too old. macOS and Linux use mise's
+   own installer (`curl https://mise.run | sh`), which goes in `~/.local/bin`
+   and needs no password, or Homebrew. Windows uses winget or Scoop.
+2. **Switch it on in your terminal.** powermise shows the line and the file it
+   goes in, and adds it when you click. Nothing already in the file changes, and
+   the line is never added twice:
 
-![The Welcome steps: mise installed, turned on in the terminal, versions to bring over, and GitHub downloads](../../assets/app-tour/welcome.png)
+   | Shell | File |
+   | --- | --- |
+   | zsh | `~/.zshrc`, or in `$ZDOTDIR` if you set it |
+   | bash | `~/.bashrc`; on macOS, also the login file Terminal reads |
+   | fish | `~/.config/fish/config.fish` |
+   | PowerShell | `profile.ps1`, for both Windows PowerShell and PowerShell 7 |
+
+   For Nushell you get a command to copy, and for other shells a link to mise's
+   guide. On Windows, PowerShell may first need to allow startup scripts; that's
+   its own step, and changes your account only.
+3. **Get git and the build tools**, if they're missing: Apple's Command Line
+   Tools, Git for Windows, or your Linux distribution's compiler and make.
+4. **Keep the versions you have** from nvm, nodenv, pyenv, uv, Homebrew, fnm,
+   Volta, n, nvm for Windows, rbenv, RVM, chruby, goenv, or asdf. mise uses them
+   without downloading them again, and that manager's default becomes your mise
+   default unless mise already has a newer one. [Import](#import) does the same
+   one at a time.
+5. **Sign in GitHub downloads** (optional) with your GitHub CLI login. See
+   [Health](#health).
+
+![Welcome's terminal step: the line powermise will add to the shell's startup file, before it adds it](../../assets/app-tour/welcome.png)
 
 ## Home
 
@@ -42,19 +53,23 @@ versions from other managers, sign in GitHub downloads, set up AI agents — and
 with recent changes below. Press **⌘K** (Ctrl+K) anywhere to search pages, tools,
 projects, setups, and settings at once.
 
+Once the checklist is done (or hidden), **Worth a look** takes its place: what
+Health found, projects missing tools their config asks for, and updates, with
+major ones named. When there's nothing, it says so.
+
 ![Home, with the getting-started checklist and an at-a-glance summary of tools, health, projects, and AI agents](../../assets/app-tour/home.png)
 
 ## My Tools
 
 Every tool mise manages on this computer:
 
-- **In use** — tools a config file asks for, with the active version and where
-  it's set (**Global** means your `~/.config/mise/config.toml`).
+- **In use** — tools a config file asks for, with the active version. One set
+  somewhere other than your global config (`~/.config/mise/config.toml`) says where.
 - **Installed, not in use** — older versions nothing asks for anymore.
 
 ![My Tools, listing each installed tool, its version, and where it's set](../../assets/app-tour/my-tools.png)
 
-A blue badge means a newer version is available. Click a tool to open its page.
+An arrow points to a newer version when there is one (`22.20.0 → 24.11.0`). Click a tool to open its page.
 
 **Clean Up…** lists installed versions no config uses — not your global config,
 a project, or an AI setup — with the disk space each takes, and deletes them.
@@ -101,7 +116,7 @@ Reads: `mise registry --json`, `mise backends ls`, `mise bootstrap status --json
 | Action | Command |
 |---|---|
 | Install or switch version | `mise use -g <tool>@<version>` |
-| Upgrade | `mise upgrade --bump <tool>` |
+| Upgrade to the newest | `mise upgrade --global --bump <tool>` |
 | Remove from global | `mise unuse -g <tool>` |
 | Uninstall one version | `mise uninstall <tool>@<version>` |
 
@@ -118,22 +133,28 @@ version (`mise link`).
 
 The **Updates** tab of My Tools.
 
-![Updates, with newer versions of global and project tools and Upgrade All](../../assets/app-tour/updates.png)
+![Updates, with newer versions of global and project tools, routine and major apart](../../assets/app-tour/updates.png)
 
 Everything with a newer version — including tools pinned to an exact version,
 which a plain `mise outdated` leaves out. Upgrading a pinned tool moves the pin
 in your config to the new version.
 
-- **Global tools** — your global config. On mise 2026.10.7+ this uses
-  `--global`, so a project config that lives in your home folder isn't mixed in.
+- **Routine updates** — global tools with a newer version that shouldn't break
+  anything. **Upgrade Tools** at the top does all of these together, and only
+  these.
+- **Major versions** — moves that can change how your projects behave, like Node
+  22 to 24, upgraded one at a time. A new minor version counts too for Python,
+  Ruby, PHP, and Lua, and for tools still at 0.x.
 - **Each project** you've added — what its own config asks for, upgraded in
-  that project's config (`mise upgrade --local --bump`, run in the folder).
+  that project's config (`mise upgrade --local --bump <tool>…`, run in the
+  folder). Major versions are marked.
 - **Automatic updates** (mise 2026.10+) — switches for upgrading global tools
   (`tool_update.global_auto`) and mise itself (`self_update.auto`) in the
   background.
 
-Commands: `mise upgrade --global --bump [<tool>]` (or without `--global` on older
-mise), `mise upgrade --local --bump [<tool>]` in a project.
+Commands: `mise upgrade --global --bump <tool>…`, `mise upgrade --local --bump
+<tool>…` in a project. mise older than 2026.10.7 has no `--global`, so there
+powermise leaves it out.
 
 ## History
 
@@ -226,13 +247,15 @@ Config Files…** tidies their layout (`mise fmt`).
 
 ## Import
 
-**This Computer › Import…** (also from Home and Welcome) brings over what you
-already have, in one list with a dry run before anything changes:
+**Import** in the sidebar, there while another version manager still has
+something to bring over (and always at **This Computer › Import…**), brings over what you
+already have, in one list you can check before anything changes:
 
 - **Version managers** — nvm, nodenv, pyenv, uv, and Homebrew (`mise sync`);
   fnm, Volta, n, nvm for Windows, rbenv, RVM, chruby, goenv, and asdf (`mise
-  link`), with each manager's default as your mise default if you keep **Use
-  …** checked.
+  link`), with each manager's default as your mise default if **Make …
+  the default** is checked. It starts unchecked when mise already uses a newer
+  version, so importing never moves you back.
 - **Command-line packages** — `npm -g`, pipx, `uv tool`, `cargo install`,
   Ruby gems that install commands, and asdf-style default-package files (`~/.default-npm-packages`, `-python-`,
   `~/.default-gems`, which mise is retiring), as mise tools.
@@ -256,10 +279,22 @@ Brewfile and export-file entries are checked to start; things only found
 installed aren't.
 Each row says what it becomes in mise and whether it's already installed.
 **Dry Run** runs `mise install --dry-run` and `mise bootstrap packages apply
---dry-run` for your picks. **Review & Import** shows the file powermise writes —
-`conf.d/powermise-imported.toml`, its own, which it adds to on later imports and
-which you can delete to undo — then links versions, sets defaults, and installs
-only what isn't here yet. Imported `brew:` formulas also get their folders on
+--dry-run` for your picks. mise has no dry run for linking versions, so for
+version managers it lists the exact `mise sync`, `mise link`, and `mise use -g`
+commands Import would run, without running them. **Review & Import** shows the
+file powermise writes — `conf.d/powermise-imported.toml`, its own, which it adds
+to on later imports — and every command in full, then links versions, sets
+defaults, and installs only what isn't here yet.
+
+When it's done you get a summary of what changed. If the version manager you
+imported from is still turned on in your shell startup files, it shows the exact
+line to remove. powermise doesn't edit those files for you.
+
+To undo an import, delete that file so mise stops using what it lists. Linked
+versions and defaults aren't in it: remove those with `mise uninstall
+<tool>@<version>`, which removes mise's link, and `mise unuse -g <tool>`.
+
+Imported `brew:` formulas also get their folders on
 your PATH (`[env] _.path`, for example `/opt/homebrew/opt/jq/bin`), since mise
 installs formulas without adding them. What Homebrew already installed stays
 Homebrew's; on your next Mac, `mise bootstrap` installs it all without
@@ -401,9 +436,9 @@ Dock or Finder don't read your shell, so they keep seeing macOS's versions.
 One page. The settings most people need come first, in plain words and grouped by
 what they're for — installing tools, updates, projects, languages — each with
 the control that fits: a switch, a number, a choice, or a list you pick from
-(tools you have installed, or folders from the folder picker). Each says whether
-it's at mise's default, changed by you, or set by a project or AI setup, with
-**Reset**. Changes save right away; the row shows the exact command
+(tools you have installed, or folders from the folder picker). One that
+isn't at mise's default says whether you, a project, or an AI setup changed it,
+with **Reset**; point at a row to see mise's own name for it. Changes save right away; the row shows the exact command
 (`mise settings set auto_install false`) with **Undo**, and every change is in
 Activity. Search finds everyday words too: "nvmrc", "offline", "update".
 
@@ -418,11 +453,11 @@ Reads: `mise settings ls --all --json-extended`
 
 ## AI Setups
 
-The **AI Setups** section of the sidebar. Harnesses are the apps and CLIs that
-run AI coding agents (Claude Code, Codex, Cursor…). Browse them, then build a
-setup that installs everything they need. See [AI Setups](/ai-setups/).
+The **AI Setups** section of the sidebar. Browse coding
+agents like Claude Code, Codex, and Cursor, then build a setup that installs
+everything they need. See [AI Setups](/ai-setups/).
 
-![AI Setups › Browse, the catalog of AI coding harnesses](../../assets/app-tour/ai-agents.png)
+![AI Setups › Browse, the catalog of AI coding agents](../../assets/app-tour/ai-agents.png)
 
 **MCP Servers** turns servers on agent by agent, including official ones from
 companies like GitHub, Linear, Notion, and Stripe, adds your own, and shows

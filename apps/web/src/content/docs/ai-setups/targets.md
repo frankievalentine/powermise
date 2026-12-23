@@ -32,7 +32,7 @@ apt comes after Homebrew because every apt install needs an administrator
 password. On a machine that already has the package, apt does nothing.
 
 If a tool has no provider for the platform, the editor reports it before
-anything is saved, and harnesses that don't support the platform can't be
+anything is saved, and agents that don't support the platform can't be
 picked for it.
 
 ### Linux and WSL: the one-time Homebrew setup
