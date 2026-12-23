@@ -3,9 +3,20 @@ title: App tour
 description: Every screen in the powermise desktop app, and the mise command behind each action.
 ---
 
-Every action in powermise opens a sheet that shows the mise command it will run.
-Confirm it, and the sheet streams mise's output live; you can stop it at any
-time. When it finishes, every screen refreshes from mise.
+Before powermise installs, removes, or changes a tool, it shows the mise command
+it will run. Confirm it, and mise's output appears as it runs; you can stop it at
+any time. When it finishes, every screen refreshes from mise. The one place that
+doesn't ask first is the everyday part of [Settings](#settings), where a change
+saves right away and has an **Undo**. A form you've just filled in, like a task's or
+a new variable's, starts when you click its button.
+
+## Keyboard shortcuts
+
+| Keys | What they do |
+| --- | --- |
+| **⌘K** (Ctrl+K) | Search pages, tools, projects, setups, and settings |
+| **⌘F** (Ctrl+F) | Jump to the search box on the page you're on |
+| **Esc** | Close a sheet or the search |
 
 ## Welcome
 
@@ -150,7 +161,8 @@ in your config to the new version.
   folder). Major versions are marked.
 - **Automatic updates** (mise 2026.10+) — switches for upgrading global tools
   (`tool_update.global_auto`) and mise itself (`self_update.auto`) in the
-  background.
+  background. Tools stay within the versions your config asks for. The switch for
+  mise isn't there when a package manager installed it.
 
 Commands: `mise upgrade --global --bump <tool>…`, `mise upgrade --local --bump
 <tool>…` in a project. mise older than 2026.10.7 has no `--global`, so there
@@ -162,88 +174,32 @@ Open it with the clock button in the toolbar.
 
 ![History, listing the commands powermise ran, each with its result and a copy button](../../assets/app-tour/history.png)
 
-Every command powermise has run, kept between launches (the newest 500), with
-how long it took and whether it worked. Copy any of them to run it yourself.
+Every command powermise has run to change something, kept between launches (the
+newest 500), with how long it took and whether it worked. Copy any of them to run
+it yourself. History keeps the commands, not what they printed.
 
 ## Projects
 
-Add a folder with **+** next to **Projects** in the sidebar (or drop it on the
-window). powermise never scans your disk; it only shows folders you add.
+Each folder you add gets its own page: the tools it needs and whether you have
+them, its tasks, its variables, and its config files. Add one with **+** next to
+**Projects** in the sidebar, or drop the folder on the window. powermise never
+scans your disk; it only shows folders you add.
 
 ![A project's page, with its tools, tasks, and environment](../../assets/app-tour/projects.png)
 
-- **Terminal** opens your terminal app in the folder with the project's tools
-  and environment ready (`mise en`).
-- **Environment** (when the project has `mise.staging.toml` and similar) previews
-  what mise loads with `MISE_ENV=staging` — tools, variables, and tasks.
-- **Untrust…** revokes trust for a folder mise trusts by name (`mise untrust`).
+- **See what it does before you trust it.** For a new folder, powermise reads the
+  config without running anything and shows its hooks, files, variables, and
+  tasks. Then you decide (`mise trust`).
+- **Install Missing** gets every tool the project asks for (`mise install`), and
+  **Add Tool** adds one to it (`mise use`).
+- **Tasks** run from a form made from their arguments (`mise run`), or again each
+  time files change (`mise watch`).
+- **Environment** shows each variable and the file that sets it, with secrets
+  hidden.
+- **Config files** has the lockfile, single-value edits, and files mise can write
+  for you, like a GitHub Actions workflow.
 
-### Trust comes first
-
-mise won't load a project's config until you trust it, because a config can
-set environment variables, load files, and run commands automatically. For an
-untrusted folder, powermise reads the config files itself — without running
-anything — and shows what trusting would allow. Hooks that run on their own and
-files it would load are highlighted. **Trust Folder** runs `mise trust` only
-after you confirm.
-
-### Tools
-
-What the project asks for, and what it inherits from your global config.
-**Install Missing** runs `mise install` in the folder; **Add Tool** runs
-`mise use <tool>@<version>` there, which adds it to the project's `mise.toml`.
-
-Version files from other tools — `.nvmrc`, `.python-version`, `.ruby-version`,
-`rust-toolchain.toml`, .NET's `global.json`, `.sdkmanrc`, `.zig-version`, and
-the rest of the files mise's built-in tools read — are listed when mise isn't
-reading them. **Use .nvmrc** turns them on
-for that tool in every project (`mise settings add
-idiomatic_version_file_enable_tools node`).
-
-### Tasks
-
-Every task the project defines. **Run** opens a form generated from the task's
-arguments, flags, and choices, and shows the exact command as you fill it in:
-
-```sh
-cd ~/code/web-app && mise run deploy -- staging --dry-run
-```
-
-Arguments go after `--`, so one like `--force` always reaches the task.
-
-- A task's dependencies are listed with it, and **What runs first** shows the
-  whole tree.
-- **Watch** reruns a task whenever its `sources` change (`mise watch <task>`),
-  until you stop it. It needs watchexec; powermise offers to install it first.
-- Interactive tasks open in your terminal app (**Run in Terminal**), since they
-  need a real terminal to read input.
-
-### Environment
-
-The variables mise sets in the folder and the file each comes from. Values mise
-marks `redact = true` — and names that look like secrets — stay hidden until you
-reveal them. Add a variable to `mise.toml` (shared with the project) or
-`mise.local.toml` (this machine only; the default for secret-looking names).
-Values are never shown in the activity log: `mise set --file mise.local.toml API_TOKEN=•••`.
-
-**Vars** (mise 2026.10.6+) lists the project's `[vars]`. Ones declared with a
-`prompt`, `default`, or `required` can be saved on this computer
-(`mise vars NAME=VALUE`) and forgotten again (`mise vars unset NAME`); values
-written in the config are fixed. **Secrets** lists secret names and their source
-when mise's experimental secrets support reports them — never their values.
-
-### Config files
-
-The files mise reads in the folder, most specific first — when two ask for the
-same tool, the higher one wins. **Edit a Value…** sets one dotted key in a
-project file (`mise config set --file mise.toml tools.node 22`), and **Format
-Config Files…** tidies their layout (`mise fmt`).
-
-- **Lockfile** — whether `mise.lock` matches the config (`mise lock --dry-run
-  --json`), with **Update** or **Create Lockfile** (`mise lock`).
-- **Add to this project** — a GitHub Actions workflow, a Git pre-commit hook, or
-  a dev container, previewed before mise writes it (`mise generate … --write`).
-  The workflow and hook need a Git repository.
+**[Projects](/projects/) has the full guide.**
 
 ## Import
 
@@ -268,9 +224,10 @@ already have, in one list you can check before anything changes:
   installed apps, or a `winget export` / `scoop export` file from another PC
   (**Add an Export File…**). Tools mise has itself become mise tools; the rest
   become `winget:` and `scoop:` packages.
-- **Chocolatey** (Windows) — installed packages or a `packages.config`. mise
-  can't install Chocolatey packages, so only the ones mise has as its own
-  tools come over; the rest are listed so you know to keep them.
+- **Chocolatey** (Windows) — installed packages or a `packages.config`. Only the
+  ones mise has as its own tools come over; the rest are listed so you know to
+  keep them. (mise 2026.10.20 and newer can install Chocolatey packages, but
+  powermise doesn't use that yet.)
 - **Installed another way** — install scripts, `go install`, Snap, and so on.
 
 ![Import, grouping what was found by source with what each becomes in mise, and Dry Run and Review & Import](../../assets/app-tour/import.png)
@@ -281,7 +238,7 @@ Each row says what it becomes in mise and whether it's already installed.
 **Dry Run** runs `mise install --dry-run` and `mise bootstrap packages apply
 --dry-run` for your picks. mise has no dry run for linking versions, so for
 version managers it lists the exact `mise sync`, `mise link`, and `mise use -g`
-commands Import would run, without running them. **Review & Import** shows the
+commands Import would run, without running them. **Review & Import…** shows the
 file powermise writes — `conf.d/powermise-imported.toml`, its own, which it adds
 to on later imports — and every command in full, then links versions, sets
 defaults, and installs only what isn't here yet.
@@ -306,7 +263,10 @@ Health leads with **Needs attention** — only what's wrong, each with its fix �
 and keeps the rest under **More details**:
 
 - **mise** — your version, the minimum powermise needs, and an update button
-  when a newer mise is out (`mise self-update`).
+  when a newer mise is out. **Update mise** runs `mise self-update`, or the
+  package manager that installed mise (`brew upgrade mise`, `winget upgrade`, or
+  `scoop update mise`). If mise came another way, **How to Update** says what to
+  do.
 - **Developer basics** — mise's Node, Python, Ruby, and Go come ready-built,
   but git, and anything that compiles (gems and npm packages with native code,
   `cargo install`), needs more:
@@ -323,7 +283,9 @@ and keeps the rest under **More details**:
     (`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`). When your
     organization sets the policy, Health says so instead.
 - **Your shell** — whether mise is activated. If it isn't, powermise shows the
-  line to add to your shell's startup file. It won't edit that file for you.
+  line to add to your shell's startup file. Health doesn't edit that file; the
+  [Welcome](#welcome) step does it for you, and Home's checklist has it too until
+  mise is on.
 - **Problems mise found** and the **config files** it reads.
 - **GitHub downloads** — whether mise has a GitHub token (masked), and two ways
   to give it one you already have: your GitHub CLI login
@@ -365,8 +327,8 @@ its `[bootstrap]` and `[dotfiles]` sections, with the state of each item.
 ![This Computer, with system packages, dotfiles, and settings mise bootstrap manages](../../assets/app-tour/this-computer.png)
 
 - **Preview** shows what applying would change, without changing anything
-  (`mise bootstrap --dry-run`); **Apply** sets it up (`mise bootstrap --yes`).
-  Both work for everything or for one part (`--only dotfiles`, for example).
+  (`mise bootstrap --dry-run`); **Apply All…** sets it up (`mise bootstrap --yes`).
+  Each part also has its own **Preview** and **Apply…** (`--only dotfiles`, for example).
 - **Dotfile history** (mise 2026.10+) — checkpoints of the files mise tracks,
   **Save Checkpoint** (`mise dotfiles save`), and syncing with a Git repository
   (`mise dotfiles origin set <url>`, then `mise dotfiles sync`). Recent
@@ -440,9 +402,20 @@ the control that fits: a switch, a number, a choice, or a list you pick from
 isn't at mise's default says whether you, a project, or an AI setup changed it,
 with **Reset**; point at a row to see mise's own name for it. Changes save right away; the row shows the exact command
 (`mise settings set auto_install false`) with **Undo**, and every change is in
-Activity. Search finds everyday words too: "nvmrc", "offline", "update".
+[History](#history). Search finds everyday words too: "nvmrc", "offline", "update".
 
 ![Settings, with everyday mise settings in plain words](../../assets/app-tour/settings.png)
+
+| Group | What's there |
+| --- | --- |
+| **Installing tools** | Install missing tools on their own, how many at once, the network timeout, working offline |
+| **Updates** | Keep your tools, and mise itself, up to date in the background |
+| **Projects** | Version files from other tools, always-trusted folders, tools to ignore, and what your terminal says when you enter a project |
+| **Languages** | Corepack for Node.js, and Python virtual environments |
+| **Other** | mise's experimental features |
+
+On Windows and Linux, **About powermise** shows your version and checks for a newer
+one. On a Mac that's in the **powermise** menu.
 
 **Advanced settings**, folded away below, lists everything else by mise's own
 setting name — never the ones above again — grouped as mise groups them, with
@@ -462,6 +435,8 @@ everything they need. See [AI Setups](/ai-setups/).
 **MCP Servers** turns servers on agent by agent, including official ones from
 companies like GitHub, Linear, Notion, and Stripe, adds your own, and shows
 what each agent's settings list right now. See [MCP servers](/ai-setups/#mcp-servers).
+**Plugins** and **Skills**, beside it, show what each agent already has and what you
+can add. See [Skills](/ai-setups/#skills).
 
 ![MCP Servers, with a button per agent for each server](../../assets/app-tour/mcp-servers.png)
 

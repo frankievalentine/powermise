@@ -91,11 +91,11 @@ export default defineConfig({
       sidebar: [
         {
           label: 'Start here',
-          items: ['what-is-powermise', 'getting-started', 'app-tour']
+          items: ['what-is-powermise', 'getting-started', 'app-tour', 'projects']
         },
         {
           label: 'How it works',
-          items: ['how-it-works', 'troubleshooting']
+          items: ['how-it-works', 'troubleshooting', 'update-or-remove']
         },
         {
           label: 'AI Setups',

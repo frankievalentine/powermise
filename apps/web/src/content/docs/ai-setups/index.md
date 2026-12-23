@@ -35,8 +35,9 @@ using a version from your own config.
 
 A setup compiles to one mise config file,
 `~/.config/mise/conf.d/powermise-<name>.toml`, next to — never inside — your
-own config. Applying it runs `mise bootstrap`; removing it deletes the file.
-That's the whole contract, so you can do all of it from a terminal too:
+own config. Applying it runs `mise bootstrap`, then adds the MCP servers and
+plugins you picked. Removing it deletes the file and takes its MCP servers back
+out of your agents. You can do all of it from a terminal too:
 [From the terminal: it's just mise](/ai-setups/terminal/).
 
 A setup also adds the MCP servers you pick to each agent's own settings, with
@@ -53,27 +54,30 @@ without a setup:
 - **Servers** — each server, with a button for every agent set up on this
   computer. Click the agents you want it in; **Show More Agents** lists the
   rest. Remote servers can't go in Claude Desktop, which only runs servers
-  itself. They come in two groups:
+  itself. They're grouped by where they come from:
   - **For your agent** — abilities for the agent itself, like current library
     docs (Context7), a browser (Playwright, Chrome DevTools), or memory.
   - **From the companies that make them** — official servers that GitHub,
     GitLab, Linear, Notion, Atlassian, Sentry, Stripe, Figma, Canva, Supabase,
     Neon, Vercel, Cloudflare, PostHog, Hugging Face, Microsoft, Zapier, and Exa
-    host for their own products. The agent asks you to sign in the first time
-    it connects, so no keys are kept anywhere. Each address is the one the
+    host for their own products. Most ask you to sign in the first time the
+    agent connects, so powermise keeps no keys. Cloudflare's and Microsoft's
+    search public docs and need no sign-in. Each address is the one the
     company published in the official
     [MCP Registry](https://registry.modelcontextprotocol.io) under a domain it
     verified, and only popular, widely used services are listed.
-- **Add Server…** — a server of your own: an npm or Python package (mise
-  installs it the first time it runs), any mise tool, a command already on
-  your computer, or a remote address, with arguments and environment
-  variables. Environment variables are saved in plain files, so put API keys
+  - **Added by you** — servers you added yourself.
+- **Add Server…** — a server of your own. It can be an npm or Python package or
+  any mise tool (mise installs it when you apply), or a command already on your
+  computer, each with arguments and environment variables if it needs them. It
+  can also be a remote address. Environment variables are saved in plain files, so put API keys
   in the agent's own settings instead.
 - **In each agent's settings now** — what each agent's config file lists
   right now. Green servers are ones powermise added (hover to see whether this
   page or a setup did); the rest you or the agent added.
 
-Changes wait in a bar at the bottom until you click **Review and Apply…**,
+Changes wait in a bar at the bottom until you click **Review and Apply…** (or
+**Discard**),
 which shows each agent's servers as mise will merge them, anything that comes
 out, and the commands that run: `mise install` for the servers' tools, then
 `mise dotfiles apply` for just those agents' files. See

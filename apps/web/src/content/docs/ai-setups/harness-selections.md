@@ -47,5 +47,6 @@ powermise doesn't have — an agent from a newer catalog, say — is left out an
 listed. The setup compiles for that computer's platform when you apply it.
 
 Copying the selection file into `~/.config/powermise/selections/` works too. To skip powermise on
-the other end entirely, copy the compiled mise file instead — see
+the other end entirely, copy the compiled mise file instead (MCP servers need more
+than that one file) — see
 [From the terminal](/ai-setups/terminal/#other-machines-dotfiles-and-ci).

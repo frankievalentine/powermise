@@ -11,8 +11,9 @@ rather than to mise.
 ## The app says "mise not found"
 
 powermise looks for mise on its `PATH`, plus `~/.local/bin`,
-`~/.local/share/mise/bin`, `/opt/homebrew/bin`, and `/usr/local/bin`. If you
-installed mise somewhere else, symlink it into `~/.local/bin`:
+`~/.local/share/mise/bin`, `~/.cargo/bin`, and Homebrew's folder. On Windows it
+looks where winget, Scoop, and mise's own installer put it. If you installed mise
+somewhere else on macOS or Linux, symlink it into `~/.local/bin`:
 
 ```sh
 ln -s "$(command -v mise)" ~/.local/bin/mise
@@ -20,8 +21,31 @@ ln -s "$(command -v mise)" ~/.local/bin/mise
 
 ## Tools install in the app but not in my terminal
 
-Your shell isn't activated. Open **Health** — it shows the exact line to add
-to your shell's startup file — then open a new terminal.
+mise isn't turned on in your shell. Click **Turn It On** in Home's checklist and
+powermise adds the line to your shell's startup file, after showing it to you. Or
+copy the line from **Health** and add it yourself. Then open a new terminal.
+
+## A project page is empty or shows an error
+
+- **It says mise hasn't trusted this folder yet.** Review what's in the config, then
+  click **Trust Folder…**. See
+  [Review it before you trust it](/projects/#review-it-before-you-trust-it).
+- **It says "a config file here isn't trusted yet".** One file in the folder, or a
+  folder above it, still needs trust. In a terminal there, `mise trust --show` lists
+  which.
+- **macOS won't let powermise read it.** Turn the folder on in **System Settings ›
+  Privacy & Security › Files and Folders**, under powermise. See
+  [When macOS asks for access](/projects/#when-macos-asks-for-access).
+- **It says the folder no longer exists.** It was moved or deleted. Click **Remove
+  from List** and add it again from its new place.
+- **Terminal doesn't open** (Linux). powermise tries your system's default terminal,
+  GNOME Terminal, Konsole, Xfce Terminal, and xterm. Install one of those.
+
+## powermise won't update itself
+
+The `.deb`, `.rpm`, and `.msi` don't update in place. Install the new version over
+the old one: see
+[Update or remove powermise](/update-or-remove/#update-powermise).
 
 ## An install fails with a GitHub rate limit
 
@@ -49,7 +73,9 @@ See [How powermise uses mise](/how-it-works/#settings-in-your-shell-files).
 
 ## Health says my mise is too old, or recommends an update
 
-Click **Update** on the Health screen, or run `mise self-update`. powermise
+Click **Update mise** on the Health screen. It uses `mise self-update`, or
+Homebrew, winget, or Scoop if one of those installed mise. If you see **How to
+Update** instead, mise came another way, and it says what to run. powermise
 needs mise 2026.7.18 or newer and recommends 2026.10 or newer; on versions in
 between it works, with a few newer features switched off.
 
@@ -59,7 +85,9 @@ between it works, with a few newer features switched off.
 
 AI Setups need mise 2026.10 or newer, because they rely on mise's `conf.d`
 folder and `mise bootstrap --only`. The setup's page says which version you
-have; update mise from **Health**.
+have; update mise from **Health**. In the setup editor it's also greyed out until
+the setup has a name and an agent, and while **Preview for** is on another
+platform.
 
 ### The setup page says "your config wins"
 
@@ -78,11 +106,14 @@ you apply. If you don't want them, remove them from your config first.
 
 The output names the package manager that failed. Common causes:
 
-- **Homebrew isn't installed** (macOS, Linux): install it from
-  [brew.sh](https://brew.sh), then apply again.
-- **winget or Scoop isn't available** (Windows): install one, then apply again.
-- **apt needs your password** (Linux): run the apply command from a terminal,
-  where `sudo` can ask for it:
+- **Homebrew's folder isn't ready** (Linux, WSL): mise installs Homebrew packages
+  itself, but making the folder needs your password once. Click **Apply in
+  Terminal**. See
+  [Platforms](/ai-setups/targets/#linux-and-wsl-the-one-time-homebrew-setup).
+- **winget isn't available** (Windows): install **App Installer** from the Microsoft
+  Store, then apply again.
+- **apt needs your password** (Linux): click **Run in Terminal** in the review, or
+  run the apply command yourself, where `sudo` can ask for it:
 
 ```sh
 mise bootstrap --yes --only packages,tools

@@ -27,7 +27,7 @@ own); `MiseClient` removes it from every invocation.
 powermise follows semantic versioning for the desktop app. There is no
 powermise CLI; the stable formats are the files powermise writes:
 
-- the selection file (`schema_version = 1`), and
+- the selection file (`schema_version = 2`; version 1 files still load), and
 - the generated `conf.d/powermise-<name>.toml`, which is plain mise config with
   a header naming the setup and hashes of the selection and catalog it came from.
 
@@ -36,9 +36,11 @@ A change that makes existing selection files unreadable is a major version.
 ## Update policy
 
 - powermise changes your own mise config only by running mise's commands (such as
-  `mise use -g`), shown first. The files it writes itself are its own:
-  `conf.d/powermise-<name>.toml`.
-- mise is updated independently (Health offers `mise self-update`).
+  `mise use -g`). The files it writes itself are its own:
+  `conf.d/powermise-<name>.toml`, one per AI setup, and `powermise-imported.toml`,
+  `-macos.toml`, `-system.toml`, and `-mcp.toml` for its other features.
+- mise is updated independently: Health offers `mise self-update`, or the package
+  manager that installed mise.
 
 ## Releasing
 
@@ -57,7 +59,8 @@ A change that makes existing selection files unreadable is a major version.
 
 powermise updates itself with Tauri's updater (`src-tauri/src/updater.rs`). It
 checks `latest.json` from the newest published release a few seconds after it
-opens (and from **Settings › About powermise › Check for Updates**), then offers
+opens. You can also check from **powermise › Check for Updates…** in the macOS menu
+bar, or **Settings › About powermise** on Windows and Linux. A newer version shows
 **Restart to Update** in the sidebar.
 
 - Each release's build signs the update files with the updater key, and the last
@@ -91,8 +94,8 @@ step (see the site's Getting started page). The install scripts
 `SHA256SUMS`.
 
 The CI matrix (`ci.yml`) builds and tests the library crates on all three
-platforms on each commit, checks and tests the desktop app on macOS, and checks a
-compiled setup against real mise on macOS and Linux. No hosted sync service is used.
+platforms on each commit, checks and tests the desktop app on macOS, builds the
+website, and checks a compiled setup against real mise on macOS and Linux. No hosted sync service is used.
 
 ## Website
 

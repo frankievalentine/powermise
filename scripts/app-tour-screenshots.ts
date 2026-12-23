@@ -36,7 +36,21 @@ const upgrade = (tool: string) => `(async () => {
   await sleep(500);
 })()`;
 
-const shots: { file: string; route: unknown; wait?: number; before?: string[] }[] = [
+// Opens a task's Run form from the project page's Tasks tab.
+const runForm = (task: string) => `(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  [...document.querySelectorAll(".project-tabs button")].find((b) => b.textContent.trim().startsWith("Tasks")).click();
+  await sleep(500);
+  const row = [...document.querySelectorAll(".list-row")].find((row) => row.querySelector(".row-title")?.textContent.trim() === "${task}");
+  [...row.querySelectorAll("button")].find((b) => b.textContent.trim() === "Run").click();
+  await sleep(800);
+  const select = document.querySelector(".task-form select");
+  Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(select, "staging");
+  select.dispatchEvent(new Event("change", { bubbles: true }));
+  await sleep(500);
+})()`;
+
+const shots: { file: string; route: unknown; wait?: number; before?: string[]; after?: string }[] = [
   { file: "home", route: { kind: "home" } },
   { file: "my-tools", route: { kind: "installed" } },
   { file: "discover", route: { kind: "discover" } },
@@ -44,6 +58,8 @@ const shots: { file: string; route: unknown; wait?: number; before?: string[] }[
   { file: "updates", route: { kind: "updates" } },
   { file: "history", route: { kind: "activity" }, before: [upgrade("jq"), upgrade("terraform")] },
   { file: "projects", route: { kind: "project", path: "/Users/demo/code/web-app" } },
+  { file: "project-trust", route: { kind: "project", path: "/Users/demo/code/infra" } },
+  { file: "project-task", route: { kind: "project", path: "/Users/demo/code/web-app" }, after: runForm("deploy") },
   { file: "import", route: [{ kind: "machine" }, { kind: "import" }] },
   { file: "health", route: { kind: "health" } },
   { file: "this-computer", route: { kind: "machine" } },
@@ -118,6 +134,10 @@ for (const shot of shots) {
     await sleep(150);
   }
   await sleep(shot.wait ?? 1500);
+  if (shot.after) {
+    const result = await evaluate(shot.after);
+    if (result.exceptionDetails) console.error(shot.file, result.exceptionDetails.exception?.description);
+  }
   const { data } = await send("Page.captureScreenshot", { format: "png" });
   writeFileSync(join(out, `${shot.file}.png`), Buffer.from(data, "base64"));
   console.log(shot.file);
