@@ -419,6 +419,32 @@ export interface OutdatedTool {
 
 export type OutdatedReport = Record<string, OutdatedTool>;
 
+/** A Homebrew package, app, or font, and who installed it — which decides
+ *  who upgrades it. */
+export interface PackageRef {
+  owner: "homebrew" | "mise";
+  kind: "formula" | "cask";
+  /** Tap-qualified for other taps. */
+  name: string;
+}
+
+export interface PackageUpdate extends PackageRef {
+  /** The app's own name, when it's known. */
+  title: string | null;
+  current: string | null;
+  latest: string;
+  /** Held back with `brew pin`. */
+  pinned: boolean;
+  /** Its installer asks for an administrator password. */
+  needsTerminal: boolean;
+}
+
+export interface PackageReport {
+  updates: PackageUpdate[];
+  /** What couldn't be checked, and why. */
+  errors: string[];
+}
+
 export interface RegistryEntry {
   short: string;
   backends: string[];
@@ -447,12 +473,17 @@ export interface Doctor {
   shell: { name: string; version: string | null } | null;
 }
 
+/** Just what names a package, without the versions. */
+export const packageRef = ({ owner, kind, name }: PackageRef): PackageRef => ({ owner, kind, name });
+
 export type MiseAction =
   | { kind: "useGlobal"; tool: string; version: string }
   | { kind: "unuseGlobal"; tool: string }
   | { kind: "uninstall"; tool: string; version: string }
   | { kind: "upgrade"; tools: string[] }
   | { kind: "upgradeProject"; project: string; tools: string[] }
+  /** Global tools and Homebrew packages together; either list can be empty. */
+  | { kind: "upgradeAll"; tools: string[]; packages: PackageRef[] }
   | { kind: "selfUpdate" }
   | { kind: "updateMiseWithManager" }
   | { kind: "installProject"; project: string }
@@ -979,6 +1010,9 @@ export const api = {
   miseInfo: () => call<MiseInfo>("mise_info"),
   installed: () => call<ToolInventory>("installed_tools"),
   outdated: () => call<OutdatedReport>("outdated_tools"),
+  packageUpdates: () => call<PackageReport>("package_updates"),
+  upgradePackageInTerminal: (entry: PackageRef) =>
+    call<void>("upgrade_package_in_terminal", { package: packageRef(entry) }),
   registry: () => call<RegistryEntry[]>("registry"),
   remoteVersions: (tool: string) => call<RemoteVersion[]>("remote_versions", { tool }),
   doctor: () => call<Doctor>("doctor"),

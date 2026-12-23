@@ -337,6 +337,26 @@ impl MiseClient {
         self.read_json(&["bootstrap", "status", "--json"], None)
     }
 
+    /// What mise would upgrade out of these installed packages (a dry run,
+    /// which changes nothing).
+    pub fn package_updates(
+        &self,
+        declared: &[(crate::PackageRef, String)],
+    ) -> Result<Vec<crate::PackageUpdate>, MiseAdapterError> {
+        if declared.is_empty() {
+            return Ok(Vec::new());
+        }
+        let specs: Vec<String> = declared.iter().map(|(package, _)| package.spec()).collect();
+        let arguments: Vec<&str> = ["bootstrap", "packages", "upgrade", "--dry-run"]
+            .into_iter()
+            .chain(specs.iter().map(String::as_str))
+            .collect();
+        Ok(crate::parse_upgrade_plan(
+            &self.read_text(&arguments, None)?,
+            declared,
+        ))
+    }
+
     /// `mise bootstrap status --json`, flattened into sections.
     pub fn machine_status(&self) -> Result<Vec<MachineSection>, MiseAdapterError> {
         let json: serde_json::Value = self.read_json(&["bootstrap", "status", "--json"], None)?;
@@ -750,6 +770,22 @@ impl MiseCommand {
             "packages".into(),
             "apply".into(),
             if dry_run { "--dry-run" } else { "--yes" }.into(),
+        ];
+        for package in packages {
+            validate_import_package(package)?;
+            arguments.push(package.clone());
+        }
+        Ok(Self::new(arguments))
+    }
+
+    /// `mise bootstrap packages upgrade --yes <manager:package>…`. `--yes`
+    /// because the person confirmed in the app.
+    pub fn packages_upgrade(packages: &[String]) -> Result<Self, MiseAdapterError> {
+        let mut arguments = vec![
+            "bootstrap".into(),
+            "packages".into(),
+            "upgrade".into(),
+            "--yes".into(),
         ];
         for package in packages {
             validate_import_package(package)?;

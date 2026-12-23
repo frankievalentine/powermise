@@ -27,6 +27,7 @@ import {
   type MiseInfo,
   type ProjectEntry,
   type OutdatedReport,
+  type PackageReport,
   type RegistryEntry,
   type SavedSelection,
   type SetupFile,
@@ -34,6 +35,7 @@ import {
   type ToolInventory,
 } from "./api";
 import { indexCatalog, type CatalogIndex } from "./catalog";
+import { updateCount } from "./mise";
 import appIcon from "../src-tauri/icons/128x128@2x.png";
 import { healthSummary, systemIssues } from "./health";
 import { SidebarUpdate, checkForAppUpdate } from "./components/AppUpdate";
@@ -93,6 +95,9 @@ export interface MiseData {
   info: MiseInfo | null;
   inventory: ToolInventory | null;
   outdated: OutdatedReport | null;
+  /** Homebrew packages, apps, and fonts with a newer version. Loads on its
+   *  own: Homebrew can take several seconds. */
+  packages: PackageReport | null;
   registry: RegistryEntry[] | null;
   registryByName: Map<string, RegistryEntry>;
   error: string | null;
@@ -106,6 +111,8 @@ export interface MiseData {
    *  script policy); the missing ones count toward Health. */
   systemChecks: SystemCheck[] | null;
   reloadDoctor: () => Promise<void>;
+  /** Looks again at everything mise and Homebrew report. */
+  refresh: () => void;
   /** Increments whenever a change finishes; screens reload on it. */
   revision: number;
 }
@@ -202,6 +209,7 @@ export default function App({ initialRoute }: { initialRoute?: Route }) {
   const [miseInfo, setMiseInfo] = useState<MiseInfo | null>(null);
   const [inventory, setInventory] = useState<ToolInventory | null>(null);
   const [outdated, setOutdated] = useState<OutdatedReport | null>(null);
+  const [packages, setPackages] = useState<PackageReport | null>(null);
   const [registry, setRegistry] = useState<RegistryEntry[] | null>(null);
   const [miseError, setMiseError] = useState<string | null>(null);
   const [doctor, setDoctor] = useState<Doctor | null>(null);
@@ -286,6 +294,19 @@ export default function App({ initialRoute }: { initialRoute?: Route }) {
       })
       .catch((reason: Error) => setMiseError(reason.message));
   }, [revision, reloadDoctor]);
+
+  useEffect(() => {
+    let current = true;
+    api
+      .packageUpdates()
+      .then((report) => current && setPackages(report))
+      .catch((reason: Error) => current && setPackages({ updates: [], errors: [reason.message] }));
+    return () => {
+      current = false;
+    };
+  }, [revision]);
+
+  const refresh = useCallback(() => setRevision((value) => value + 1), []);
 
   useEffect(() => {
     const stop = onMiseFinished(() => {
@@ -374,6 +395,7 @@ export default function App({ initialRoute }: { initialRoute?: Route }) {
       info: miseInfo,
       inventory,
       outdated,
+      packages,
       registry,
       registryByName: new Map((registry ?? []).map((entry) => [entry.short, entry])),
       error: miseError,
@@ -382,9 +404,10 @@ export default function App({ initialRoute }: { initialRoute?: Route }) {
       shellConflicts,
       systemChecks,
       reloadDoctor,
+      refresh,
       revision,
     }),
-    [miseInfo, inventory, outdated, registry, miseError, doctor, doctorError, shellConflicts, systemChecks, reloadDoctor, revision],
+    [miseInfo, inventory, outdated, packages, registry, miseError, doctor, doctorError, shellConflicts, systemChecks, reloadDoctor, refresh, revision],
   );
 
   const context = useMemo<AppContext | null>(
@@ -632,7 +655,7 @@ function Sidebar({ route, root, context }: { route: Route; root: Route; context:
   const { selections, projects, env, mise, navigate, addProject } = context;
   const platform = usePlatform();
   const installedCount = Object.keys(mise.inventory ?? {}).length;
-  const updateCount = Object.keys(mise.outdated ?? {}).length;
+  const updates = updateCount(mise);
   const health = healthSummary(mise.info, mise.doctor, mise.shellConflicts, systemIssues(mise.systemChecks));
   // Import has its own row while another version manager still has something
   // to bring over; after that it's a button in This Computer.
@@ -674,9 +697,9 @@ function Sidebar({ route, root, context }: { route: Route; root: Route; context:
             ["installed", "updates"],
             "My Tools",
             Layers,
-            updateCount ? (
-              <span className="sidebar-badge" title={`${updateCount} ${updateCount === 1 ? "update" : "updates"}`}>
-                {updateCount}
+            updates ? (
+              <span className="sidebar-badge" title={`${updates} ${updates === 1 ? "update" : "updates"}`}>
+                {updates}
               </span>
             ) : (
               installedCount || null

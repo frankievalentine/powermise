@@ -90,7 +90,8 @@ things, only when you use them:
   Downloads, or on an external or network drive. If you say no, change it later
   in **System Settings › Privacy & Security › Files and Folders**
   ([more](/projects/#when-macos-asks-for-access)). Apple's
-  Command Line Tools install from Apple's own window.
+  Command Line Tools install from Apple's own window. macOS may also ask before
+  an app is replaced when you upgrade it (**App Management**).
 - **Windows** may ask you to allow the Git installer. Turning mise on in
   PowerShell can mean allowing your own scripts (`RemoteSigned`), which changes
   your account only. If your organization manages that, or **Controlled folder

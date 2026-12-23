@@ -13,8 +13,8 @@ use std::{
 };
 
 use powermise_mise::{
-    Doctor, ImportSource, MiseClient, MiseCommand, MiseVersion, OutdatedReport, RegistryEntry,
-    RemoteVersion, RunOutcome, ToolInventory, run_program,
+    Doctor, ImportSource, MiseClient, MiseCommand, MiseVersion, OutdatedReport, PackageUpgrade,
+    RegistryEntry, RemoteVersion, RunOutcome, ToolInventory, run_program,
 };
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager, State};
@@ -292,6 +292,12 @@ pub enum MiseAction {
     UpgradeProject {
         project: PathBuf,
         tools: Vec<String>,
+    },
+    /// Global tools and Homebrew packages, apps, and fonts, each upgraded by
+    /// whoever installed it (src/packages.rs). Also only what you picked.
+    UpgradeAll {
+        tools: Vec<String>,
+        packages: Vec<powermise_mise::PackageRef>,
     },
     SelfUpdate,
     /// Updates mise with the package manager that installed it.
@@ -703,6 +709,7 @@ impl MiseAction {
             | Self::UpdateMiseWithManager
             | Self::SystemFix { .. }
             | Self::UseNewerTools { .. }
+            | Self::UpgradeAll { .. }
             | Self::ApplyMcp
             | Self::ApplySetup { .. } => {
                 return Err("this action doesn't run mise".into());
@@ -856,6 +863,26 @@ impl MiseAction {
                 1 => Ok(steps.remove(0)),
                 _ => Ok(Job::Steps(steps)),
             };
+        }
+        if let Self::UpgradeAll { tools, packages } = self {
+            let mut steps = Vec::new();
+            if !tools.is_empty() {
+                let upgrade = Self::Upgrade {
+                    tools: tools.clone(),
+                };
+                steps.push(upgrade.job()?);
+            }
+            for command in powermise_mise::package_upgrades(packages).map_err(message)? {
+                steps.push(match command {
+                    PackageUpgrade::Mise(command) => Job::Mise(client()?, command),
+                    PackageUpgrade::Homebrew(arguments) => Job::Program {
+                        program: crate::packages::brew()?,
+                        display: format!("brew {}", arguments.join(" ")),
+                        arguments,
+                    },
+                });
+            }
+            return steps_job(steps, "nothing to upgrade");
         }
         if let Self::SystemFix { id } = self {
             let plan = crate::system::fix_plan(id)?;
@@ -1172,5 +1199,37 @@ mod tests {
             .unwrap(),
             "mise install node@22.1.0 && mise bootstrap packages apply --yes brew:tmux"
         );
+    }
+
+    /// Tools go through mise, and Homebrew's packages through Homebrew.
+    #[test]
+    fn upgrading_everything_names_each_thing() {
+        use powermise_mise::{PackageKind, PackageOwner, PackageRef};
+        if client().is_err() || crate::packages::brew().is_err() {
+            return; // needs mise and Homebrew
+        }
+        let package = |kind, name: &str| PackageRef {
+            owner: PackageOwner::Homebrew,
+            kind,
+            name: name.into(),
+        };
+        let command = describe_action(MiseAction::UpgradeAll {
+            tools: vec!["jq".into()],
+            packages: vec![
+                package(PackageKind::Cask, "obsidian"),
+                package(PackageKind::Formula, "biome"),
+            ],
+        })
+        .unwrap();
+        assert!(command.starts_with("mise upgrade "), "{command}");
+        assert!(
+            command.ends_with("&& brew upgrade --formula biome && brew upgrade --cask obsidian"),
+            "{command}"
+        );
+        let nothing = MiseAction::UpgradeAll {
+            tools: vec![],
+            packages: vec![],
+        };
+        assert!(describe_action(nothing).is_err());
     }
 }

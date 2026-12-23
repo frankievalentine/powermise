@@ -144,18 +144,19 @@ version (`mise link`).
 
 The **Updates** tab of My Tools.
 
-![Updates, with newer versions of global and project tools, routine and major apart](../../assets/app-tour/updates.png)
+![Updates, with newer versions of tools, Homebrew packages, apps, and fonts, routine and major apart](../../assets/app-tour/updates.png)
 
 Everything with a newer version — including tools pinned to an exact version,
 which a plain `mise outdated` leaves out. Upgrading a pinned tool moves the pin
 in your config to the new version.
 
 - **Routine updates** — global tools with a newer version that shouldn't break
-  anything. **Upgrade Tools** at the top does all of these together, and only
-  these.
+  anything.
 - **Major versions** — moves that can change how your projects behave, like Node
   22 to 24, upgraded one at a time. A new minor version counts too for Python,
   Ruby, PHP, and Lua, and for tools still at 0.x.
+- **Homebrew packages**, and **Apps and fonts** (macOS and Linux) — what
+  Homebrew installed, and what mise installed from Homebrew's catalog.
 - **Each project** you've added — what its own config asks for, upgraded in
   that project's config (`mise upgrade --no-global --bump <tool>…`, run in
   the folder). Major versions are marked.
@@ -164,7 +165,30 @@ in your config to the new version.
   background. Tools stay within the versions your config asks for. The switch for
   mise isn't there when a package manager installed it.
 
-Commands: `mise upgrade --global --bump <tool>…`, `mise upgrade --no-global
+**Upgrade** at the top does the routine tools, packages, apps, and fonts
+together. It leaves major versions, projects, anything you held back with
+`brew pin`, and apps that need your password. **Check Again** looks for newer
+versions now.
+
+### Homebrew packages, apps, and fonts
+
+Whoever installed something has to upgrade it: mise leaves an app Homebrew
+installed as it is, and Homebrew doesn't see an app mise installed. powermise
+asks both, marks the ones **Installed by mise**, and runs the right command for
+each.
+
+- Homebrew may quit an app that's open while it replaces it, so save your work
+  first.
+- Some apps, like Tailscale, come with an installer that asks for an
+  administrator password. Those open in your terminal, one at a time; powermise
+  never sees the password.
+- Packages mise installed with apt, winget, Scoop, or another manager aren't
+  listed yet. `mise bootstrap packages upgrade` upgrades those.
+
+Commands: `brew upgrade --formula <name>…`, `brew upgrade --cask <name>…`, and
+`mise bootstrap packages upgrade --yes brew-cask:<name>…` for mise's own.
+
+For tools: `mise upgrade --global --bump <tool>…`, `mise upgrade --no-global
 --bump <tool>…` in a project. mise older than 2026.10.7 has no `--global`, so
 there powermise leaves it out; before 2026.10.22, `--no-global` was `--local`,
 and powermise uses that instead.

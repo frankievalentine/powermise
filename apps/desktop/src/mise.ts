@@ -1,4 +1,4 @@
-import type { OutdatedTool, Platform, ToolVersion } from "./api";
+import type { OutdatedReport, OutdatedTool, PackageReport, PackageUpdate, Platform, ToolVersion } from "./api";
 import registryOs from "./data/registry-os.json";
 
 /** mise's OS names → powermise platforms (WSL runs Linux tools). */
@@ -64,6 +64,16 @@ export function isMajorUpgrade(entry: OutdatedTool): boolean {
   if (from[0] !== to[0]) return true;
   const minorCounts = from[0] === 0 || MINOR_IS_MAJOR.has(entry.name.split(":").pop() ?? entry.name);
   return minorCounts && from[1] !== undefined && to[1] !== undefined && from[1] !== to[1];
+}
+
+/** Homebrew updates you can act on; pinned ones are held back on purpose. */
+export function packagesToUpgrade(report: PackageReport | null): PackageUpdate[] {
+  return (report?.updates ?? []).filter((entry) => !entry.pinned);
+}
+
+/** Everything the Updates tab counts: global tools and Homebrew packages. */
+export function updateCount(mise: { outdated: OutdatedReport | null; packages: PackageReport | null }): number {
+  return Object.keys(mise.outdated ?? {}).length + packagesToUpgrade(mise.packages).length;
 }
 
 /** The home directory: as reported, or else from the mise config dir (`~/.config/mise`). */

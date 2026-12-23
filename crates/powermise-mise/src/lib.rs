@@ -9,6 +9,7 @@ mod import_sources;
 mod imports;
 mod machine;
 mod models;
+mod packages;
 mod project;
 mod skills;
 mod updater;
@@ -39,6 +40,10 @@ pub use models::{
     OutdatedReport, OutdatedTool, PackageManagerStatus, PackageStatus, PlanResource,
     PlanResourceId, PlanSummary, RegistryEntry, RemoteVersion, SecurityCheck, ShellInfo, Task,
     ToolInfo, ToolInventory, ToolStatus, ToolVersion, VersionInfo,
+};
+pub use packages::{
+    PackageKind, PackageOwner, PackageRef, PackageUpdate, PackageUpgrade, add_cask_details,
+    declared_packages, package_upgrades, parse_brew_outdated, parse_upgrade_plan,
 };
 pub use project::{
     ConfigPreview, EnvReport, EnvVar, Generator, IdiomaticFile, LockChange, PROJECT_CONFIG_FILES,

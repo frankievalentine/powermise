@@ -18,7 +18,7 @@ tools. mise lives in the terminal. powermise puts it in a window:
 - **Home** — a getting-started checklist and how everything stands.
 - **My Tools** — every tool mise manages, the version you use, and which config
   file set it, plus **Updates**: everything with a newer version, including tools
-  pinned to an exact version.
+  pinned to an exact version, and Homebrew packages, apps, and fonts.
 - **Discover** — the 1,000+ tools in the mise registry, most popular first and by
   category, plus everyday utilities.
 - **Projects** — a page for each folder you work in: the tools it needs, its tasks

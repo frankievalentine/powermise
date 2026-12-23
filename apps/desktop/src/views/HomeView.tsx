@@ -17,7 +17,7 @@ import { pendingImports } from "../components/machine";
 import type { AppContext } from "../App";
 import { useAsync } from "../hooks";
 import { healthSummary, systemIssues } from "../health";
-import { isMajorUpgrade } from "../mise";
+import { isMajorUpgrade, packagesToUpgrade, updateCount } from "../mise";
 
 const CHECKLIST_HIDDEN = "powermise.checklistHidden";
 
@@ -42,7 +42,7 @@ export function HomeView({ context }: { context: AppContext }) {
   );
 
   const installed = Object.keys(mise.inventory ?? {}).length;
-  const updates = Object.keys(mise.outdated ?? {}).length;
+  const updates = updateCount(mise);
   const health = healthSummary(mise.info, mise.doctor, mise.shellConflicts, systemIssues(mise.systemChecks));
 
   const steps: Step[] = [
@@ -103,6 +103,9 @@ export function HomeView({ context }: { context: AppContext }) {
   const outdated = Object.values(mise.outdated ?? {});
   const major = outdated.filter(isMajorUpgrade);
   const routine = outdated.length - major.length;
+  const packages = packagesToUpgrade(mise.packages);
+  const formulas = packages.filter((entry) => entry.kind === "formula").length;
+  const casks = packages.length - formulas;
   const attention: Attention[] = [
     ...(health.count
       ? [
@@ -125,15 +128,17 @@ export function HomeView({ context }: { context: AppContext }) {
           : `Not installed: ${project.tools.join(", ")}.`,
       action: { label: "Open Project", run: () => navigate({ kind: "project", path: project.path }) },
     })),
-    ...(outdated.length
+    ...(updates
       ? [
           {
             id: "updates",
             icon: <ArrowUpCircle size={18} />,
-            title: `${outdated.length} ${outdated.length === 1 ? "update" : "updates"} ready`,
+            title: `${updates} ${updates === 1 ? "update" : "updates"} ready`,
             detail: [
               routine ? `${routine} routine` : "",
               major.length ? `${major.length} major: ${major.map((entry) => entry.name).join(", ")}` : "",
+              formulas ? `${formulas} Homebrew ${formulas === 1 ? "package" : "packages"}` : "",
+              casks ? `${casks} ${casks === 1 ? "app or font" : "apps and fonts"}` : "",
             ]
               .filter(Boolean)
               .join(" · "),
