@@ -21,10 +21,12 @@ curl -fsSL https://powermise.pages.dev/install.sh | sh
 irm https://powermise.pages.dev/install.ps1 | iex
 ```
 
-On macOS it puts **powermise.app** in Applications. On Linux it installs the
+On macOS it puts **powermise.app** in Applications (your own `~/Applications` if
+you can't write to the shared one). powermise needs macOS 12 or newer. On Linux it installs the
 `.deb` or `.rpm` through your package manager (which asks for your password),
 or the AppImage in `~/.local/bin` where neither fits. On Windows it installs
-for your account only, with no administrator prompt.
+for your account only, with no administrator prompt. It can also install
+[a certain version or kind of package](/update-or-remove/#install-script-options).
 
 Or download an installer from the [latest release](https://github.com/frankievalentine/powermise/releases/latest):
 
@@ -86,7 +88,8 @@ things, only when you use them:
 
 - **macOS** asks before powermise reads a project in Documents, Desktop,
   Downloads, or on an external or network drive. If you say no, change it later
-  in **System Settings › Privacy & Security › Files and Folders**. Apple's
+  in **System Settings › Privacy & Security › Files and Folders**
+  ([more](/projects/#when-macos-asks-for-access)). Apple's
   Command Line Tools install from Apple's own window.
 - **Windows** may ask you to allow the Git installer. Turning mise on in
   PowerShell can mean allowing your own scripts (`RemoteSigned`), which changes
@@ -102,7 +105,8 @@ After Welcome, powermise opens on **Home**, with a checklist that ticks itself o
 1. Turn mise on in your terminal, if you skipped it in Welcome.
 2. Open **Discover**, pick a tool, and click **Install**. powermise shows the
    exact `mise use -g …` command first, then mise's own output while it runs.
-3. Add a project folder to see the tools and tasks it uses.
+3. Add a project folder. You see what its config does before you trust it, then its
+   tools, tasks, and variables on one page. [Projects](/projects/) explains it all.
 4. If another version manager installed some versions, **Bring over versions
    you already have** opens **Import**. It also brings over Homebrew packages
    and command-line tools you installed another way, with a dry run before
@@ -111,7 +115,8 @@ After Welcome, powermise opens on **Home**, with a checklist that ticks itself o
 **My Tools** shows what's installed and what has an update; **Health** lists
 anything that needs attention, with the fix.
 
-The [app tour](/app-tour/) walks through each screen.
+The [app tour](/app-tour/) walks through each screen, and powermise tells you when
+there's [a new version of itself](/update-or-remove/).
 
 ## Try it without installing
 

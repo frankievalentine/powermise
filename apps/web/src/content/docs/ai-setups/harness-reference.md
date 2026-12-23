@@ -15,15 +15,16 @@ generated from it by compiling every harness for every platform.
    on — its desktop companions where the platform has a provider.
 3. Each tool gets one provider for the platform, chosen in a fixed order (see
    [Platforms](/ai-setups/targets/#how-providers-are-chosen)). mise tools go in
-   `[tools]`; Homebrew, apt, winget, and Scoop packages go in
-   `[bootstrap.packages]`; tools that come with the system (git and curl on
+   `[tools]`; Homebrew, apt, winget, and Scoop packages, and Mac apps from
+   their maker, go in `[bootstrap.packages]`; tools that come with the system (git and curl on
    macOS) add nothing.
 4. The result is one file, `conf.d/powermise-<name>.toml`, that
    `mise bootstrap` installs. See
    [From the terminal](/ai-setups/terminal/).
-
-5. MCP servers the setup picks (each harness recommends a few) are added to
-   every agent in the setup through mise: see
+5. MCP servers the setup picks (some harnesses recommend one or two) are added
+   through mise to the agents powermise can set up: Amp, Claude Code, Claude
+   Desktop, Cline, Codex, Cursor, Gemini, GitHub Copilot, and OpenCode. Remote
+   servers are left out of Claude Desktop. See
    [MCP servers](/ai-setups/terminal/#mcp-servers). Plugins it picks install
    with each agent's own plugin command: see
    [Plugins](/ai-setups/terminal/#plugins).

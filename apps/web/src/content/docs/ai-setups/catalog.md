@@ -4,8 +4,8 @@ description: The versioned harness and tool profiles that AI Setups compile from
 ---
 
 The powermise catalog is a set of versioned profiles in the repository's
-`catalog/profiles/` folder: harnesses, and the tools, apps, integrations, and
-MCP servers they declare. The app ships with a copy built in, so it works
+`catalog/profiles/` folder: harnesses, and the tools, plugins, and MCP
+servers they declare. The app ships with a copy built in, so it works
 offline and every setup compiles the same way on every machine.
 
 ## What the catalog contains
@@ -13,14 +13,15 @@ offline and every setup compiles the same way on every machine.
 - **Harnesses** — curated AI harness profiles (for example `claude`, `codex`,
   and `gemini`). Each declares the tools it expects.
 - **Tools** — versioned tool definitions with one or more install providers
-  per platform: a mise tool, or a Homebrew, apt, winget, or Scoop package.
-- **Apps** — curated desktop applications a setup can include.
+  per platform: a mise tool, something that comes with the system, a Homebrew,
+  apt, winget, or Scoop package, or a Mac app from its maker. Desktop apps are
+  tools too.
 - **Plugins** (`integrations.toml`) — plugins and extensions an agent installs
   with its own CLI: a plugin id for Claude Code and Codex, or a source URL for
-  Gemini CLI. Each harness recommends a few.
+  Gemini CLI. Claude Code and Gemini recommend a few.
 - **MCP servers** — servers an agent can use: a program mise installs and runs
-  (`tool`, `version`, `command`), or a remote server (`url`). Each harness
-  recommends a few.
+  (`tool`, `version`, `command`), or a remote server (`url`). Some
+  harnesses recommend one or two.
 
 You choose *which* harnesses to include; you don't redefine how they're
 installed. The catalog is the single source of truth for what a harness needs

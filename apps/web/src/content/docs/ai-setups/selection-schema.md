@@ -22,11 +22,11 @@ include_desktop_apps = false
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
 | `schema_version` | integer | yes | Currently `2`. Version `1` files still load. |
-| `name` | string | yes | Lowercase letters, numbers, and single hyphens. Must match the file name, and names the mise file: `conf.d/powermise-<name>.toml`. |
+| `name` | string | yes | Lowercase letters, numbers, and single hyphens. Must match the file name, and names the mise file: `conf.d/powermise-<name>.toml`. `imported`, `macos`, `mcp`, and `system` are taken by powermise's own files. |
 | `catalog` | string | yes | The catalog this selection resolves against: `powermise-profiles`. |
 | `harnesses` | list of strings | yes | Curated harness IDs, for example `claude`, `codex`, `gemini`. |
-| `mcp_servers` | list of strings | no | MCP server IDs to add to the setup's agents, for example `context7`. Leave it out to use the harnesses' recommendations. |
-| `integrations` | list of strings | no | Plugin IDs from the catalog to install with the agents' own CLIs, for example `claude-github`. Only plugins for agents in the setup are installed. Leave it out to use the harnesses' recommendations. |
+| `mcp_servers` | list of strings | no | MCP server IDs to add to the setup's agents, for example `context7`. Leave it out to use the harnesses' recommendations; an empty list (`[]`) means none. |
+| `integrations` | list of strings | no | Plugin IDs from the catalog to install with the agents' own CLIs, for example `claude-github`. Only plugins for agents in the setup are installed. Leave it out to use the harnesses' recommendations; an empty list (`[]`) means none. |
 | `preferences.include_desktop_apps` | bool | no | Default `false`. Adds each harness's desktop companion apps where the platform has a provider. |
 
 ## Version 1 files

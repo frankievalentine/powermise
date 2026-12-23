@@ -11,25 +11,31 @@ that way.
 powermise learns what's installed by running mise's JSON commands — `mise ls`,
 `mise outdated`, `mise registry`, `mise doctor`, and others — from your home
 directory. It changes things only by running mise: `mise use`, `mise upgrade`,
-`mise uninstall`, `mise self-update`. Some of those commands edit your mise
-config, as they would in a terminal: `mise use -g` adds a tool to your global
+`mise uninstall`, `mise settings set`, and so on. Some of those commands edit your
+mise config, as they would in a terminal: `mise use -g` adds a tool to your global
 one. powermise doesn't edit those files itself, so mise's own rules (pins, file
 layering, trust) always apply.
 
+A few things aren't mise's to do, and powermise shows you those first too:
+installing mise, adding the line that turns it on to your shell's startup file, and
+taking an MCP server back out of an agent's settings.
+
 ## 2. You see every command first
 
-Before anything changes, powermise shows the exact command. While it runs, you
-see mise's own output. **Stop** cancels it — including any downloads mise
-started. The [History](/app-tour/#history) screen keeps a list of everything
-that ran.
+Before a tool is installed, updated, or removed, powermise shows the exact command.
+While it runs, you see mise's own output. **Stop** cancels it, including any
+downloads mise started. Everyday [Settings](/app-tour/#settings) save right away
+instead, and show the command with an **Undo**. The [History](/app-tour/#history)
+screen keeps a list of everything that ran.
 
 ## 3. Nothing is trusted for you
 
-mise refuses to load a project's config until you trust it, because configs can
-set environment variables and run hooks. powermise keeps that boundary: before
+A project's config can set environment variables and run commands on its own, so
+mise asks you to trust it first. powermise keeps that boundary: before
 asking, it reads the config itself — without running anything — and shows its
 hooks, the files it loads, the variables it sets, and its tasks. It never trusts
-a folder on its own.
+a folder on its own. [Projects](/projects/#review-it-before-you-trust-it) shows what
+that looks like.
 
 ## 4. Your terminal keeps working
 
@@ -44,7 +50,7 @@ Apps opened from the Dock or Finder don't load `~/.zshrc` or `~/.bashrc`, so
 powermise can't see `MISE_*` variables you export there. Put mise settings in
 `~/.config/mise/config.toml` (under `[settings]`) and both the app and your
 terminals will use them. powermise does add the usual install locations —
-`~/.local/bin`, Homebrew — to its own `PATH` so it can find mise.
+`~/.local/bin`, `~/.cargo/bin`, Homebrew — to its own `PATH` so it can find mise.
 
 ### Which mise version
 
@@ -54,14 +60,14 @@ terminals will use them. powermise does add the usual install locations —
   need newer mise are switched off with a note saying why.
   AI Setups are one of them: they need 2026.10.
 
-Health shows your version and offers `mise self-update`.
+Health shows your version, and **Update mise** when there's a newer one.
 
 ### Which config powermise changes
 
 Installing from Discover or a tool page sets your **global** default
 (`mise use -g`). Projects that ask for a specific version keep it. On a project's
 page, **Add Tool** and environment changes run inside that folder and edit its
-own config (`mise use`, `mise set --file …`).
+own config (`mise use`, `mise set --file …`). See [Projects](/projects/).
 
 Import does the same for a version manager's default you keep checked: it runs
 `mise use -g`, which changes your global config.

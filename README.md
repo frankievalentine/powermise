@@ -53,8 +53,10 @@ If you don't have mise yet, powermise installs it the first time it opens.
 - **My Tools and Updates** — every tool and version, where it's set, what's
   outdated (even past your pins), and what nothing uses anymore.
 - **Discover** — the whole mise registry, most popular first, by category.
-- **Projects** — each folder's tools, tasks (run from a form built from their
-  arguments), and environment, with a trust review first.
+- **[Projects](https://powermise.pages.dev/projects/)** — a page for each folder:
+  the tools it needs, its tasks (run from a form built from their arguments), its
+  variables and config files, and a review of what its config does before you trust
+  it.
 - **Import** — bring over versions from nvm, pyenv, and other version managers,
   Homebrew and your Brewfile, winget and Scoop, and global packages, with a dry
   run of the installs and every link and default command listed first.
@@ -75,7 +77,7 @@ output and changes things only by running mise's own commands, shown before they
 run and streamed while they do. Some of those commands change your mise config:
 installing a tool, or keeping an imported default, runs `mise use -g`. What
 powermise writes itself goes in files of its own under `conf.d/` (an AI setup,
-an import, macOS settings), which you can read and delete. Deleting one stops
+an import, MCP servers, macOS settings), which you can read and delete. Deleting one stops
 mise from using it; tools already installed, versions already linked, and
 defaults already set stay until you remove them. See
 [How powermise uses mise](https://powermise.pages.dev/how-it-works/).

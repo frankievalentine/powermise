@@ -13,13 +13,13 @@ body:
     id: output
     attributes:
       label: Command and output
-      description: From History, the command powermise ran and what it printed. Remove anything private, like tokens or names in paths.
+      description: The command powermise ran (it's in History) and what it printed. Remove anything private, like tokens or names in paths.
       render: text
   - type: input
     id: powermise
     attributes:
       label: powermise version
-      description: In Settings, under About powermise.
+      description: On macOS, powermise › About powermise in the menu bar. On Windows and Linux, in Settings.
     validations:
       required: true
   - type: input

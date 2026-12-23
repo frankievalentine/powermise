@@ -21,7 +21,9 @@ tools. mise lives in the terminal. powermise puts it in a window:
   pinned to an exact version.
 - **Discover** — the 1,000+ tools in the mise registry, most popular first and by
   category, plus everyday utilities.
-- **Projects** — each folder's tools, tasks, and environment.
+- **Projects** — a page for each folder you work in: the tools it needs, its tasks
+  with a form to run them, and its variables. You see what a project's config does
+  before you trust it. See [Projects](/projects/).
 - **Health** — `mise doctor` in plain language: your mise version, whether your
   shell is set up, and anything that needs fixing.
 - **Import** — bring over what you already have: versions from nvm, pyenv, and
@@ -39,8 +41,8 @@ Press **⌘K** (Ctrl+K on Windows and Linux) to search everything at once.
 ## mise is the CLI. powermise is the GUI.
 
 powermise doesn't replace mise or keep its own copy of your setup. It reads
-what mise reports and changes things only by running mise commands — and it
-shows you each command before it runs it. Anything you do in the app, you can
+what mise reports and changes your tools only by running mise commands, which it
+shows you. Anything you do in the app, you can
 repeat or undo in a terminal. [How powermise uses mise](/how-it-works/) explains
 the details.
 

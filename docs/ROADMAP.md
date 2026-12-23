@@ -47,8 +47,8 @@ apps/web (Astro)          marketing site + docs; hosts the interactive app demo
 - **There is no powermise CLI.** mise is the CLI. An AI setup compiles to
   `conf.d/powermise-<name>.toml` in the mise config folder; applying it is
   `mise bootstrap --yes --only packages,tools`, checking it is
-  `mise bootstrap status`, removing it is deleting the file (then optionally
-  `mise prune --tools`). The docs page "From the terminal: it's just mise"
+  `mise bootstrap status`, removing it is deleting the file and taking its MCP
+  servers back out of the agents (then optionally `mise prune --tools`). The docs page "From the terminal: it's just mise"
   covers it.
 
 ## Milestones
@@ -236,10 +236,10 @@ What the GUI does with each area of mise. "Planned" items are in the milestones 
 | Settings | `settings ls/get/set/unset/add` | ✅ Settings screen; automatic-update switches |
 | Updating mise | `version`, `self-update` | ✅ |
 | Machine setup | `bootstrap`, `dotfiles` | ✅ Machine view (`bootstrap status`, `--dry-run`, `--yes [--only]`), dotfile checkpoints, save, sync, origin; AI Setups |
-| Migration | `sync`, `link` | ✅ Welcome and Health (`sync`), tool pages (`link`) |
+| Migration | `sync`, `link` | ✅ Welcome and Import (`sync`, `link`), tool pages (`link`) |
 | Generators | `generate github-action/git-pre-commit/devcontainer` | ✅ previewed, then `--write` |
 | Auth | `token` | ✅ GitHub token status and borrowing a gh or Git login |
-| Plugins (asdf/vfox) | `plugins ls/install/update/uninstall` | ✅ listed read-only on Health (legacy path; installs stay in the terminal) |
+| Plugins (asdf/vfox) | `plugins ls/install/update/uninstall` | ✅ listed on Health, with **Use Built-In** for ones that replace a mise installer (legacy path; installs stay in the terminal) |
 
 **Not planned:** `mcp` (an agent integration, not a GUI surface — but AI Setups could
 point agents at `mise mcp`), `oci`, `deps`, `daemons`, `installs`, `packslip`, and
@@ -275,8 +275,8 @@ One section of the app. A setup is a selection file
 - [x] Drop the unused apps catalog (`apps.toml`: Slack, Figma, 1Password, …)
       and the Agent Tools tab that listed it; a harness's page shows what it
       installs.
-- [x] Install-source order: mise → comes with the system → Homebrew → cask → apt →
-      winget → Scoop. mise installs Homebrew formulas and casks itself (no
+- [x] Install-source order: mise → comes with the system → Homebrew → cask → the maker's
+      Mac download → apt → winget → Scoop. mise installs Homebrew formulas and casks itself (no
       Homebrew needed). git and curl come with macOS; codex, gemini-cli, and
       opencode install through mise everywhere; WSL gets Linux providers.
 - [x] Intel Macs: Homebrew formulas are skipped (mise needs Apple Silicon for
