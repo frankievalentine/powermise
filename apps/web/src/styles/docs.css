@@ -54,6 +54,25 @@
   --sl-color-hairline-shade: var(--pm-docs-line-strong);
 }
 
+/* starlight-theme-black's own colors, mapped to the ones above. It sets some
+   per theme, so these match its selectors. */
+:root:is([data-theme='light'], [data-theme='dark']) {
+  --background: var(--pm-docs-bg);
+  --foreground: var(--sl-color-white);
+  --border: var(--pm-docs-line);
+  --input: var(--pm-docs-line);
+  --ring: var(--sl-color-accent);
+  --muted: var(--pm-docs-panel);
+  --muted-foreground: var(--sl-color-gray-3);
+  --secondary: var(--pm-docs-panel);
+  --accent: var(--sl-color-gray-5);
+  --code-background: var(--pm-docs-panel);
+  --popover-background: var(--pm-docs-panel);
+  --sl-color-bg: var(--pm-docs-bg);
+  --sl-color-text: var(--sl-color-gray-1);
+  --sl-color-text-accent: var(--sl-color-accent);
+}
+
 [data-theme='dark'] {
   /* Dark: the site's cool near-black with coral. */
   --pm-docs-bg: #08090d;
@@ -117,11 +136,25 @@ body {
 
 /* ---------- Header ---------- */
 
-header.layout__header {
+header.header {
   border-bottom: 1px solid var(--pm-docs-line);
+  background: transparent;
+}
+
+/* The blur sits on its own layer: on the header itself, it would hold the
+   phone menu (which covers the page) inside the header. */
+header.header::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
   background: var(--sl-color-bg-nav);
   backdrop-filter: blur(14px) saturate(140%);
   -webkit-backdrop-filter: blur(14px) saturate(140%);
+}
+
+.mobile-nav {
+  background: var(--pm-docs-bg);
 }
 
 .site-title {
@@ -136,13 +169,14 @@ header.layout__header {
   color: var(--sl-color-accent);
 }
 
-header .nav-bar a {
+header.header :is(.nav-bar, .social-icons) a {
   color: var(--sl-color-gray-2);
   font-size: 0.875rem;
   transition: color var(--pm-transition-fast);
 }
 
-header .nav-bar a:hover {
+header.header :is(.nav-bar, .social-icons) a:hover {
+  background: transparent;
   color: var(--sl-color-white);
 }
 
@@ -156,6 +190,38 @@ site-search button:hover {
   border-color: var(--pm-docs-line-strong);
 }
 
+/* The theme hides the shortcut. */
+site-search > button[data-open-modal] > kbd {
+  display: flex;
+  margin-inline-start: auto;
+}
+
+/* The theme leaves search out on phones. */
+@media (max-width: 47.99rem) {
+  site-search {
+    display: flex;
+  }
+
+  site-search > button[data-open-modal] > kbd {
+    display: none;
+  }
+
+  black-menu-button .label {
+    display: none;
+  }
+}
+
+/* The site title already links home; the phone menu needs its own link. */
+header.header .nav-bar a[href='/'] {
+  display: none;
+}
+
+/* No rules between the search, GitHub, and theme buttons. */
+site-search::after,
+.social-icons::after {
+  display: none;
+}
+
 /* ---------- Breadcrumb and page header ---------- */
 
 .breadcrumb {
@@ -163,6 +229,10 @@ site-search button:hover {
   font-size: 0.72rem;
   letter-spacing: 0.02em;
   color: var(--sl-color-gray-3);
+}
+
+.breadcrumb-page {
+  color: var(--sl-color-white);
 }
 
 h1#_top {
@@ -186,6 +256,21 @@ h1#_top + p {
 }
 
 /* ---------- Reading ---------- */
+
+[data-has-sidebar][data-has-toc] .main-pane {
+  max-width: calc(var(--sl-content-width) + 2 * var(--pm-space-6));
+}
+
+@media (min-width: 48rem) {
+  .main-pane {
+    padding-inline: var(--pm-space-6);
+  }
+}
+
+/* The theme sets every element to 15px; text here follows its container. */
+.sl-markdown-content :where(p, ul, ol, li, strong, em, a, blockquote, details, summary, thead, tbody, tr, td) {
+  font-size: inherit;
+}
 
 /* App screenshots: framed like a window on the page. */
 .sl-markdown-content p:has(> img) {
@@ -464,7 +549,7 @@ h1#_top + p {
 
 /* ---------- On this page ---------- */
 
-.toc starlight-toc nav > p {
+starlight-toc nav > h2 {
   color: var(--sl-color-gray-3);
   font-family: var(--sl-font-mono);
   font-size: 0.7rem;
@@ -473,17 +558,17 @@ h1#_top + p {
   text-transform: uppercase;
 }
 
-.toc starlight-toc a {
+starlight-toc a {
   color: var(--sl-color-gray-3);
   font-size: 0.85rem;
   transition: color var(--pm-transition-fast);
 }
 
-.toc starlight-toc a:hover {
+starlight-toc a:hover {
   color: var(--sl-color-white);
 }
 
-.toc starlight-toc a[aria-current='true'] {
+starlight-toc a[aria-current='true'] {
   border-radius: 0;
   background: transparent;
   color: var(--sl-color-accent);
@@ -538,4 +623,22 @@ h1#_top + p {
     width: 100%;
     min-width: 0;
   }
+}
+
+/* ---------- Last updated, edit link, and version ---------- */
+
+footer > .meta {
+  flex-direction: row;
+}
+
+footer > .meta > :first-child {
+  margin-left: 0;
+}
+
+.docs-version {
+  margin-top: 3rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--pm-docs-line);
+  color: var(--sl-color-gray-3);
+  font-size: var(--pm-text-sm);
 }

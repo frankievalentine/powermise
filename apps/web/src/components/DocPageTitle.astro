@@ -1,0 +1,9 @@
+---
+// The page's place in the docs, its title, and its summary. Replaces the
+// theme's title, whose row of buttons leaves little room for long titles.
+const { title, description } = Astro.locals.starlightRoute.entry.data;
+---
+
+<p class="breadcrumb">Docs <span aria-hidden="true">›</span> <span class="breadcrumb-page">{title}</span></p>
+<h1 id="_top">{title}</h1>
+{description && <p>{description}</p>}

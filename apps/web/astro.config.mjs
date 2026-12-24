@@ -1,4 +1,5 @@
 import { defineConfig } from 'astro/config';
+import { unified } from '@astrojs/markdown-remark';
 import sitemap from '@astrojs/sitemap';
 import starlight from '@astrojs/starlight';
 import { readdir, readFile, writeFile } from 'node:fs/promises';
@@ -36,15 +37,14 @@ const externalLinksInNewTab = () => ({
   }
 });
 
-// The app's version, so the docs footer follows each release.
-const { version } = JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8'));
-
 export default defineConfig({
   site: 'https://powermise.pages.dev',
   markdown: {
     // External links in the docs open in a new tab, without giving the
     // destination access to this page.
-    rehypePlugins: [[rehypeExternalLinks, { target: '_blank', rel: ['noopener', 'noreferrer'] }]]
+    processor: unified({
+      rehypePlugins: [[rehypeExternalLinks, { target: '_blank', rel: ['noopener', 'noreferrer'] }]]
+    })
   },
   vite: {
     build: {
@@ -76,8 +76,10 @@ export default defineConfig({
       customCss: ['./src/styles/docs.css'],
       plugins: [
         starlightThemeBlack({
-          navLinks: [{ label: 'GitHub', link: 'https://github.com/frankievalentine/powermise' }],
-          footerText: `powermise v${version}`
+          navLinks: [
+            { label: 'Home', link: '/' },
+            { label: 'GitHub', link: 'https://github.com/frankievalentine/powermise' }
+          ]
         })
       ],
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/frankievalentine/powermise' }],
@@ -86,8 +88,11 @@ export default defineConfig({
       },
       lastUpdated: true,
       components: {
-        Head: './src/components/DocHead.astro'
+        Head: './src/components/DocHead.astro',
+        PageTitle: './src/components/DocPageTitle.astro',
+        Footer: './src/components/DocFooter.astro'
       },
+      expressiveCode: { themes: ['github-dark-default', 'github-light-default'] },
       sidebar: [
         {
           label: 'Start here',

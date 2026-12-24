@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AlertTriangle, CheckCircle2, ExternalLink, Github, Info, Loader2, Trash2 } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ExternalLink, Info, Loader2, Trash2 } from "lucide-react";
 import {
   api,
   type DetectedImport,
@@ -16,6 +16,7 @@ import { SHELL_SETUP_URL, type Activation } from "../health";
 import { isGlobalPath, isNewer, prettyPath } from "../mise";
 import { CommandBlock } from "./ui";
 import { Sheet } from "./Sheet";
+import { logoFor } from "../logo";
 
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -160,7 +161,9 @@ export function GithubCard({ context }: { context: AppContext }) {
         {signedIn ? (
           <CheckCircle2 size={16} className="outcome-icon succeeded" />
         ) : (
-          <Github size={16} color="var(--text-tertiary)" />
+          <svg viewBox="0 0 24 24" width={16} height={16} fill="var(--text-tertiary)" aria-hidden>
+            <path d={logoFor("gh")?.path} />
+          </svg>
         )}
         <div className="row-main">
           <div className="row-title">
