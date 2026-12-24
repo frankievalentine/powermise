@@ -51,7 +51,8 @@ If you don't have mise yet, powermise installs it the first time it opens.
 ## What it does
 
 - **My Tools and Updates** — every tool and version, where it's set, what's
-  outdated (even past your pins), and what nothing uses anymore.
+  outdated (even past your pins), and what nothing uses anymore. Upgrades Homebrew
+  packages, apps, and fonts too.
 - **Discover** — the whole mise registry, most popular first, by category.
 - **[Projects](https://powermise.pages.dev/projects/)** — a page for each folder:
   the tools it needs, its tasks (run from a form built from their arguments), its

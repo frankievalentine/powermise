@@ -1,9 +1,10 @@
 import type { AppContext } from "../App";
+import { updateCount } from "../mise";
 import { PageTabs } from "./ui";
 
 /** My Tools: what's installed, and what has an update. */
 export function MyToolsTabs({ context, current }: { context: AppContext; current: "installed" | "updates" }) {
-  const updates = Object.keys(context.mise.outdated ?? {}).length;
+  const updates = updateCount(context.mise);
   return (
     <PageTabs
       label="My Tools"

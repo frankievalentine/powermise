@@ -10,6 +10,8 @@ import type {
   InstalledProgram,
   InstallerOption,
   MiseAction,
+  PackageRef,
+  PackageUpdate,
   Setting,
   ShellConflict,
   ShellSetup,
@@ -312,6 +314,45 @@ export function demoInstallPackage(spec: string): void {
   const name = spec.slice(spec.indexOf(":") + 1);
   if (spec.startsWith("brew:")) importScan.homebrew.formulas.push({ name, version: "latest" });
   if (spec.startsWith("brew-cask:")) importScan.homebrew.casks.push({ name, version: "latest" });
+}
+
+/** Homebrew updates on the demo machine. */
+const packageUpdates: PackageUpdate[] = [
+  { owner: "homebrew", kind: "formula", name: "gh", title: null, current: "2.80.0", latest: "2.82.1", pinned: false, needsTerminal: false },
+  { owner: "homebrew", kind: "formula", name: "mongodb/brew/mongodb-community", title: null, current: "8.0.4", latest: "8.2.1", pinned: true, needsTerminal: false },
+  { owner: "homebrew", kind: "cask", name: "raycast", title: "Raycast", current: "1.104.0", latest: "1.104.5", pinned: false, needsTerminal: false },
+  { owner: "mise", kind: "cask", name: "ghostty", title: null, current: "1.3.1", latest: "1.4.0", pinned: false, needsTerminal: false },
+  { owner: "homebrew", kind: "cask", name: "font-jetbrains-mono-nerd-font", title: "JetBrainsMono Nerd Font", current: "3.4.0", latest: "3.5.1", pinned: false, needsTerminal: false },
+  { owner: "homebrew", kind: "cask", name: "font-hack-nerd-font", title: "Hack Nerd Font", current: "3.4.0", latest: "3.5.1", pinned: false, needsTerminal: false },
+  { owner: "homebrew", kind: "cask", name: "tailscale-app", title: "Tailscale", current: "1.88.1", latest: "1.90.2", pinned: false, needsTerminal: true },
+];
+// Linux has Homebrew's formulas, but no casks; Windows has neither.
+const demoPackageUpdates = () =>
+  flags.has("allset") || currentPlatform() === "win32"
+    ? []
+    : packageUpdates.filter((entry) => entry.kind === "formula" || currentPlatform() === "darwin");
+
+export function describePackageUpgrades(packages: PackageRef[]): string[] {
+  const names = (owner: PackageRef["owner"], kind: PackageRef["kind"]) =>
+    packages.filter((entry) => entry.owner === owner && entry.kind === kind).map((entry) => entry.name).sort();
+  const line = (command: string, list: string[]) => (list.length ? [`${command} ${list.join(" ")}`] : []);
+  return [
+    ...line("brew upgrade --formula", names("homebrew", "formula")),
+    ...line("brew upgrade --cask", names("homebrew", "cask")),
+    ...line("mise bootstrap packages upgrade --yes", [
+      ...names("mise", "formula").map((name) => `brew:${name}`),
+      ...names("mise", "cask").map((name) => `brew-cask:${name}`),
+    ]),
+  ];
+}
+
+export function performPackageUpgrades(packages: PackageRef[]): string[] {
+  return packages.flatMap(({ owner, kind, name }) => {
+    const index = packageUpdates.findIndex((entry) => entry.owner === owner && entry.kind === kind && entry.name === name);
+    if (index < 0) return [];
+    const [entry] = packageUpdates.splice(index, 1);
+    return [`==> Upgrading ${name}`, `  ${entry.current} -> ${entry.latest}`];
+  });
 }
 
 /** What the demo's import file holds. */
@@ -658,6 +699,11 @@ export function demoMachine(command: string, args: Record<string, unknown> = {})
     }
     case "plugins":
       return [];
+    case "package_updates":
+      return { updates: [...demoPackageUpdates()], errors: [] };
+    case "upgrade_package_in_terminal":
+      performPackageUpgrades([args.package as PackageRef]);
+      return undefined;
     case "package_states":
       return { ...packageStates };
     case "use_package_in_terminal":

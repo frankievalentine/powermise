@@ -12,8 +12,10 @@ import {
   demoOffline,
   demoShellOn,
   describeMachineAction,
+  describePackageUpgrades,
   NOT_A_MACHINE_COMMAND,
   performMachineAction,
+  performPackageUpgrades,
 } from "./demoMachine";
 import {
   demoProjects,
@@ -219,6 +221,11 @@ function describe(action: MiseAction): string {
       return `mise uninstall ${action.tool}@${action.version}`;
     case "upgrade":
       return `mise upgrade --global --bump ${action.tools.join(" ")}`;
+    case "upgradeAll":
+      return [
+        ...(action.tools.length ? [describe({ kind: "upgrade", tools: action.tools })] : []),
+        ...describePackageUpgrades(action.packages),
+      ].join(" && ");
     case "upgradeProject": {
       // `--no-global` needs mise 2026.10.22; only `?oldmise` is older here.
       const scope = miseVersion.startsWith("2026.10") ? "--no-global" : "--local";
@@ -338,6 +345,11 @@ function perform(action: MiseAction): string[] {
       else machine.delete(action.tool);
       return [`mise ${action.tool}@${action.version}  ✓ uninstalled`];
     }
+    case "upgradeAll":
+      return [
+        ...(action.tools.length ? perform({ kind: "upgrade", tools: action.tools }) : []),
+        ...performPackageUpgrades(action.packages),
+      ];
     case "upgrade": {
       const report = outdated();
       const tools = action.tools;

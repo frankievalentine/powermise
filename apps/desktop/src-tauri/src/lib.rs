@@ -14,6 +14,7 @@ mod macos;
 mod mcp;
 mod mise_commands;
 mod newer_tools;
+mod packages;
 mod plugins;
 mod projects;
 mod setups;
@@ -229,6 +230,8 @@ pub fn run() {
             plugins::install_plugin_in_terminal,
             mise_commands::installed_tools,
             mise_commands::outdated_tools,
+            packages::package_updates,
+            packages::upgrade_package_in_terminal,
             mise_commands::tool_info,
             mise_commands::backends,
             mise_commands::registry,

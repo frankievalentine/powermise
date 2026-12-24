@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
-import { CheckCircle2, Folder, Loader2 } from "lucide-react";
-import { api, type OutdatedTool } from "../../api";
+import { CheckCircle2, Folder, Loader2, RefreshCw, SquareTerminal } from "lucide-react";
+import { api, packageRef, type OutdatedTool, type PackageUpdate } from "../../api";
 import type { AppContext } from "../../App";
 import { useAsync } from "../../hooks";
-import { homeFrom, isMajorUpgrade, sourceLabel, upgradeTarget } from "../../mise";
+import { homeFrom, isFont, isMajorUpgrade, packagesToUpgrade, sourceLabel, upgradeTarget } from "../../mise";
 import { Monogram, Switch } from "../../components/ui";
 import { MyToolsTabs } from "../../components/SectionTabs";
 
@@ -37,6 +37,25 @@ export function UpdatesView({ context }: { context: AppContext }) {
   const projects = projectUpdates.data ?? [];
   const routine = entries.filter((entry) => !isMajorUpgrade(entry));
   const major = entries.filter(isMajorUpgrade);
+  const packages = mise.packages?.updates ?? [];
+  // What one click can do: an installer that asks for a password can't run here.
+  const readyPackages = packagesToUpgrade(mise.packages).filter((entry) => !entry.needsTerminal);
+  const ready = routine.length + readyPackages.length;
+  const checked = !!mise.outdated && !!mise.packages;
+
+  const upgradePackages = (list: PackageUpdate[]) =>
+    run({
+      action: { kind: "upgradeAll", tools: [], packages: list.map(packageRef) },
+      title: list.length === 1 ? `Upgrade ${packageTitle(list[0])}?` : `Upgrade ${list.length} ${packageNoun(list)}?`,
+      description: `${list.map(packageChange).join(", ")}.${quitsApps(list)}`,
+      verb: "Upgrade",
+    });
+  const upgradeInTerminal = (entry: PackageUpdate) =>
+    void api
+      .upgradePackageInTerminal(entry)
+      // It finishes over there; look again when you come back.
+      .then(() => window.addEventListener("focus", mise.refresh, { once: true }))
+      .catch((reason: Error) => window.alert(reason.message));
 
   const upgradeOne = (entry: OutdatedTool) =>
     run({
@@ -71,38 +90,60 @@ export function UpdatesView({ context }: { context: AppContext }) {
           <div>
             <h1 className="page-title">My Tools</h1>
             <p className="page-subtitle">
-              Newer versions of the tools you use. Upgrading installs the new version and updates
-              the config file that asked for it.
+              Newer versions of your tools
+              {env.hostTarget === "darwin"
+                ? ", Homebrew packages, apps, and fonts"
+                : env.hostTarget === "win32"
+                  ? ""
+                  : " and Homebrew packages"}
+              .
+              Upgrading a tool also updates the config file that asked for it.
             </p>
           </div>
-          {routine.length > 0 && (
-            <button
-              className="button primary large"
-              onClick={() =>
-                run({
-                  action: { kind: "upgrade", tools: routine.map((entry) => entry.name) },
-                  title: routine.length === 1 ? `Upgrade ${routine[0].name}?` : `Upgrade ${routine.length} tools?`,
-                  description: `${routine.map(change).join(", ")}.${major.length ? " Major versions are left as they are." : ""}`,
-                  verb: "Upgrade",
-                })
-              }
-            >
-              Upgrade {routine.length} {routine.length === 1 ? "Tool" : "Tools"}
+          <div className="detail-actions">
+            <button className="button large" onClick={mise.refresh}>
+              <RefreshCw size={14} /> Check Again
             </button>
-          )}
+            {ready > 0 && (
+              <button
+                className="button primary large"
+                onClick={() =>
+                  run({
+                    action: readyPackages.length
+                      ? {
+                          kind: "upgradeAll",
+                          tools: routine.map((entry) => entry.name),
+                          packages: readyPackages.map(packageRef),
+                        }
+                      : { kind: "upgrade", tools: routine.map((entry) => entry.name) },
+                    title: `Upgrade ${[
+                      routine.length ? `${routine.length} ${routine.length === 1 ? "tool" : "tools"}` : "",
+                      readyPackages.length ? `${readyPackages.length} ${packageNoun(readyPackages)}` : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" and ")}?`,
+                    description: `${[...routine.map(change), ...readyPackages.map(packageChange)].join(", ")}.${major.length ? " Major versions are left as they are." : ""}${quitsApps(readyPackages)}`,
+                    verb: "Upgrade",
+                  })
+                }
+              >
+                Upgrade {ready}
+              </button>
+            )}
+          </div>
         </div>
 
-        {!mise.outdated && (
+        {(!mise.outdated || (!mise.packages && entries.length === 0)) && (
           <div className="empty">
             <Loader2 size={20} className="spin" />
           </div>
         )}
 
-        {mise.outdated && entries.length === 0 && projects.length === 0 && (
+        {checked && entries.length === 0 && packages.length === 0 && projects.length === 0 && !mise.packages?.errors.length && (
           <div className="empty">
             <CheckCircle2 size={28} color="var(--green)" />
             <h3>Everything is up to date</h3>
-            <p>powermise checks again whenever you open this page.</p>
+            <p>powermise checks when it opens and after every change.</p>
             <button className="button large" onClick={() => navigate({ kind: "discover" })}>
               Discover More Tools
             </button>
@@ -124,6 +165,35 @@ export function UpdatesView({ context }: { context: AppContext }) {
             <div className="list">{major.map(globalRow)}</div>
           </section>
         )}
+        <PackageSection
+          title="Homebrew packages"
+          list={packages.filter((entry) => entry.kind === "formula")}
+          onUpgrade={upgradePackages}
+          onTerminal={upgradeInTerminal}
+        />
+        <PackageSection
+          title="Apps"
+          list={packages.filter((entry) => entry.kind === "cask" && !isFont(entry))}
+          onUpgrade={upgradePackages}
+          onTerminal={upgradeInTerminal}
+        />
+        <PackageSection
+          title="Fonts"
+          note="Kept out of the button at the top: one Nerd Fonts release can download dozens of them again."
+          list={packages.filter(isFont)}
+          onUpgrade={upgradePackages}
+          onTerminal={upgradeInTerminal}
+        />
+        {!mise.packages && entries.length > 0 && env.hostTarget !== "win32" && (
+          <p className="section-note">
+            <Loader2 size={12} className="spin" aria-hidden /> Checking Homebrew packages and apps…
+          </p>
+        )}
+        {mise.packages?.errors.map((error) => (
+          <div className="callout warn selectable" key={error}>
+            <span>Couldn’t check every package. {error}</span>
+          </div>
+        ))}
         {projects.map((project) => {
           const all = Object.values(project.outdated).sort(
             (a, b) => Number(isMajorUpgrade(a)) - Number(isMajorUpgrade(b)) || a.name.localeCompare(b.name),
@@ -214,6 +284,93 @@ export function UpdatesView({ context }: { context: AppContext }) {
         )}
       </div>
     </div>
+  );
+}
+
+const packageTitle = (entry: PackageUpdate) => entry.title ?? entry.name.split("/").pop() ?? entry.name;
+
+const packageChange = (entry: PackageUpdate) =>
+  `${packageTitle(entry)} ${entry.current ? `${shortVersion(entry.current)} → ` : ""}${shortVersion(entry.latest)}`;
+
+/** Casks add a build after a comma (`27.6.0,868`), which can be a long hash. */
+const shortVersion = (version: string) => version.split(",")[0];
+
+const packageNoun = (list: PackageUpdate[]) => {
+  const word = list.every((entry) => entry.kind === "cask") ? (list.every(isFont) ? "font" : "app") : "package";
+  return list.length === 1 ? word : `${word}s`;
+};
+
+const quitsApps = (list: PackageUpdate[]) =>
+  list.some((entry) => entry.kind === "cask" && !isFont(entry)) ? " Apps that are open may be quit, so save your work first." : "";
+
+function PackageSection({
+  title,
+  note,
+  list,
+  onUpgrade,
+  onTerminal,
+}: {
+  title: string;
+  note?: string;
+  list: PackageUpdate[];
+  onUpgrade: (list: PackageUpdate[]) => void;
+  onTerminal: (entry: PackageUpdate) => void;
+}) {
+  if (list.length === 0) return null;
+  const ready = list.filter((entry) => !entry.pinned && !entry.needsTerminal);
+  return (
+    <section className="section">
+      <div className="section-heading-row">
+        <h2 className="section-title">{title}</h2>
+        {ready.length > 1 && (
+          <button className="button" onClick={() => onUpgrade(ready)}>
+            Upgrade {ready.length}
+          </button>
+        )}
+      </div>
+      {note && <p className="section-note">{note}</p>}
+      <div className="list">
+        {list.map((entry) => {
+          const name = packageTitle(entry);
+          const about = [
+            entry.name.toLowerCase() !== name.toLowerCase() ? entry.name : "",
+            entry.owner === "mise" ? "Installed by mise" : "",
+            entry.needsTerminal && !entry.pinned ? "Asks for your password, so it runs in your terminal" : "",
+          ].filter(Boolean);
+          return (
+            <div className="list-row" key={`${entry.owner}:${entry.kind}:${entry.name}`}>
+              <Monogram id={entry.name.split("/").pop()!} title={name} size={30} />
+              <div className="row-main">
+                <div className="row-title">{name}</div>
+                {about.length > 0 && <div className="row-subtitle">{about.join(" · ")}</div>}
+              </div>
+              <div className="row-trailing">
+                {entry.current && (
+                  <>
+                    <span className="mono">{shortVersion(entry.current)}</span>
+                    <span aria-hidden>→</span>
+                  </>
+                )}
+                <span className="mono version-pill accent">{shortVersion(entry.latest)}</span>
+                {entry.pinned ? (
+                  <span className="badge" title={`Homebrew holds it back until you run brew unpin ${entry.name}`}>
+                    Pinned
+                  </span>
+                ) : entry.needsTerminal ? (
+                  <button className="button" onClick={() => onTerminal(entry)} aria-label={`Upgrade ${name} in the terminal`}>
+                    <SquareTerminal size={13} /> Upgrade…
+                  </button>
+                ) : (
+                  <button className="button" onClick={() => onUpgrade([entry])} aria-label={`Upgrade ${name}`}>
+                    Upgrade
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 
