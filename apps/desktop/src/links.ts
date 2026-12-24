@@ -1,6 +1,6 @@
 // Which links the app opens in the browser: the hosts below, and homepages
 // the catalog lists. The backend checks the same (open_url in src-tauri/src/lib.rs).
-const LINK_HOSTS = ["mise.jdx.dev", "github.com", "macos-defaults.com", "skills.sh", "docs.devin.ai"];
+const LINK_HOSTS = ["mise.jdx.dev", "github.com", "macos-defaults.com", "skills.sh", "docs.devin.ai", "osv.dev"];
 
 /** Homepages the catalog lists, which the backend also opens (lib.rs). */
 const catalogLinks = new Set<string>();

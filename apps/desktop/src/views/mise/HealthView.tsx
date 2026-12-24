@@ -17,6 +17,7 @@ import {
   pendingImports,
 } from "../../components/machine";
 import { CommandBlock, Section } from "../../components/ui";
+import { SecurityCheck } from "../../components/SecurityCheck";
 
 /** The line that hooks mise into a shell, by shell name. */
 export function HealthView({ context, section }: { context: AppContext; section?: "github" | "imports" }) {
@@ -136,6 +137,8 @@ export function HealthView({ context, section }: { context: AppContext; section?
             </div>
           </Section>
         )}
+
+        <SecurityCheck context={context} />
 
         <details className="more-details" open={!!section || undefined}>
           <summary>More details</summary>

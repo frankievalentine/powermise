@@ -297,6 +297,35 @@ button {
 
 /* ---------- Sidebar ---------- */
 
+/* The app icon and name, above the list. The icon is centered on the items'
+   icons and the name starts where their labels do. */
+.sidebar-brand {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  margin-bottom: 8px;
+  padding: 0 8px;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  user-select: none;
+}
+
+/* Raised a little: the letters look low beside the icon otherwise. */
+.sidebar-brand span {
+  position: relative;
+  top: -2px;
+}
+
+.sidebar-brand img {
+  flex: none;
+  border-radius: 5px;
+}
+
 .sidebar-scroll {
   flex: 1;
   overflow-y: auto;
@@ -483,11 +512,6 @@ button {
   height: var(--toolbar-height);
   padding: 0 16px 0 20px;
   border-bottom: 1px solid var(--separator);
-}
-
-.toolbar-brand {
-  flex: none;
-  border-radius: 5px;
 }
 
 .toolbar-title {
@@ -701,6 +725,27 @@ button {
   background: var(--accent-hover);
 }
 
+/* How many things a button acts on. The tint darkens the button, so the
+   number stays as readable as the label in light and dark. */
+.button-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 18px;
+  margin-right: -4px;
+  padding: 0 6px;
+  border-radius: 9px;
+  background: var(--fill-strong);
+  font-size: var(--text-xs, 11px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.button.primary .button-count {
+  background: rgb(0 0 0 / 0.18);
+}
+
 .button.destructive {
   color: var(--red);
 }
@@ -874,11 +919,14 @@ button {
 
 /* ---------- Harness grid ---------- */
 
+/* Its icon and text line up with the rows of the lists below it. A whole-pixel
+   line height keeps the text from being rounded away from the icon. */
 .banner {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
+  gap: 12px;
+  padding: 10px 14px;
+  line-height: 20px;
   margin-bottom: 18px;
   border-radius: var(--radius);
   background: var(--fill);
@@ -889,6 +937,11 @@ button {
 .banner svg {
   flex: none;
   color: var(--text-secondary);
+}
+
+/* A triangle is heavier at the bottom, so centered it looks low. */
+.banner .lucide-triangle-alert {
+  transform: translateY(-1px);
 }
 
 .banner.warn {
@@ -1044,6 +1097,19 @@ button {
   flex: none;
   color: var(--text-secondary);
   font-size: var(--text-sm);
+}
+
+/* Badges that can outgrow a small window: they wrap, and the title keeps room. */
+.row-trailing.wraps {
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  min-width: 0;
+  max-width: 70%;
+}
+
+.row-trailing.wraps .badge {
+  max-width: 100%;
 }
 
 /* Project extras */
@@ -2211,6 +2277,12 @@ button {
   color: var(--text-secondary);
 }
 
+.callout .button {
+  flex: none;
+  align-self: center;
+  margin-left: auto;
+}
+
 /* ---------- Command block ---------- */
 
 .command {
@@ -2424,6 +2496,7 @@ button {
 
 .install-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   align-items: center;
 }
@@ -2536,6 +2609,20 @@ button {
   background: var(--fill);
 }
 
+.task-tags {
+  margin-bottom: 10px;
+}
+
+.task-history {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.task-history svg {
+  flex: none;
+}
+
 /* Command bars already have their own background; their code isn't a chip. */
 .page .command code,
 .callout .command code {
@@ -2575,9 +2662,47 @@ button {
   flex: 1;
 }
 
+/* In line with the heading, like the buttons in page headers. */
 .trust-panel .button {
   flex: none;
-  align-self: center;
+  margin-top: -5px;
+}
+
+/* A card with its button beside the text, or under it when there's no room. */
+.action-card {
+  container-type: inline-size;
+  margin-top: 22px;
+}
+
+.action-card > .callout {
+  gap: 8px 12px;
+}
+
+.action-card > .trust-panel {
+  margin-top: 0;
+}
+
+@container (max-width: 600px) {
+  .action-card > :is(.callout, .trust-panel) {
+    flex-wrap: wrap;
+  }
+
+  /* All but the icon and its gap, so the button starts the next line. */
+  .action-card > .callout > span {
+    flex: 1 1 calc(100% - 26px);
+  }
+
+  .action-card > .trust-panel > div {
+    flex: 1 1 calc(100% - 36px);
+  }
+
+  .action-card > .callout > .button {
+    margin: 2px 0 2px 26px;
+  }
+
+  .action-card > .trust-panel > .button {
+    margin: 0 0 0 36px;
+  }
 }
 
 .preview-row {

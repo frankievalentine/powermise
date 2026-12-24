@@ -8,6 +8,7 @@ import type {
   ProjectOverview,
   Task,
   TaskDetails,
+  TaskHistory,
   ToolInventory,
 } from "../api";
 
@@ -30,6 +31,7 @@ function task(
   description: string,
   run: string,
   extra: Partial<TaskDetails> = {},
+  more: Partial<Pick<Task, "tags" | "history">> = {},
 ): Task & { details: TaskDetails } {
   return {
     name,
@@ -42,8 +44,17 @@ function task(
     depends: extra.depends ?? [],
     interactive: false,
     sources: name === "test" || name === "build" ? ["src/**/*.ts"] : [],
+    tags: [],
+    history: null,
+    ...more,
     details: { name, description, run: [run], depends: [], args: [], flags: [], ...extra },
   };
+}
+
+/** A run history whose last run was `hours` ago. */
+function ran(runs: number, failures: number, ms: number, last_status: string, hours: number): TaskHistory {
+  const last_started_at = new Date(Date.now() - hours * 3_600_000).toISOString();
+  return { runs, failures, median_ms: ms, last_ms: ms, last_status, last_started_at };
 }
 
 const WEB = `${HOME}/code/web-app`;
@@ -66,14 +77,14 @@ const projects: DemoProject[] = [
       { name: "STRIPE_SECRET_KEY", value: "sk_test_51Demo…", source: `${WEB}/mise.local.toml`, secret: true },
     ],
     tasks: [
-      task(WEB, "dev", "Start the dev server with hot reload", "pnpm vite"),
+      task(WEB, "dev", "Start the dev server with hot reload", "pnpm vite", {}, { history: ran(14, 0, 5_400_000, "cancelled", 3) }),
       task(WEB, "test", "Run the test suite", "pnpm vitest run", {
         flags: [
           { name: "watch", usage: "--watch", help: "Re-run when files change", required: false, takesValue: false, choices: [], default: null },
           { name: "filter", usage: "--filter <pattern>", help: "Only tests whose name matches", required: false, takesValue: true, choices: [], default: null },
         ],
-      }),
-      task(WEB, "build", "Build for production", "pnpm vite build"),
+      }, { tags: ["ci"], history: ran(41, 3, 12_400, "ok", 0.4) }),
+      task(WEB, "build", "Build for production", "pnpm vite build", {}, { tags: ["ci"], history: ran(23, 1, 34_800, "failed", 26) }),
       task(WEB, "deploy", "Deploy to an environment", "./scripts/deploy.sh {{arg(name='env')}}", {
         depends: ["build"],
         args: [
@@ -82,7 +93,7 @@ const projects: DemoProject[] = [
         flags: [
           { name: "dry-run", usage: "--dry-run", help: "Show what would change without deploying", required: false, takesValue: false, choices: [], default: null },
         ],
-      }),
+      }, { tags: ["release"], history: ran(6, 0, 95_000, "ok", 75) }),
     ],
     preview: { path: `${WEB}/mise.toml`, tools: [], envNames: [], envDirectives: [], hooks: [], tasks: [], parseError: null },
   },
@@ -276,6 +287,10 @@ export function performProjectAction(action: MiseAction): string[] | undefined {
       return [`mise trusted ${action.project.replace(HOME, "~")}`];
     case "runTask": {
       const definition = project.tasks.find((entry) => entry.name === action.task);
+      if (definition) {
+        const { runs = 0, failures = 0, median_ms = 1_800 } = definition.history ?? {};
+        definition.history = ran(runs + 1, failures, median_ms ?? 1_800, "ok", 0);
+      }
       const command = definition?.run[0] ?? action.task;
       const lines = [`[${action.task}] $ ${command}${action.args.length ? " " + action.args.join(" ") : ""}`];
       if (action.task === "test") lines.push(" ✓ src/app.test.ts (12 tests)", " ✓ src/api.test.ts (8 tests)", "Test Files  2 passed", "Tests  20 passed");

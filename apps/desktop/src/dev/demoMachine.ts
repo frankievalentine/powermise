@@ -630,9 +630,9 @@ export function performMachineAction(action: MiseAction): string[] | null {
         return ["mise: installing mise...", "mise: installed successfully to /Users/demo/.local/bin/mise"];
       if (action.installer !== "homebrew") return ["Found mise-en-place [jdx.mise]", "Successfully installed"];
       return [
-        "==> Downloading https://ghcr.io/v2/homebrew/core/mise/manifests/2026.10.25",
-        "==> Pouring mise--2026.10.25.arm64_sequoia.bottle.tar.gz",
-        "🍺  /opt/homebrew/Cellar/mise/2026.10.25: 12 files, 48.2MB",
+        "==> Downloading https://ghcr.io/v2/homebrew/core/mise/manifests/2026.12.16",
+        "==> Pouring mise--2026.12.16.arm64_sequoia.bottle.tar.gz",
+        "🍺  /opt/homebrew/Cellar/mise/2026.12.16: 12 files, 48.2MB",
       ];
     default:
       return null;

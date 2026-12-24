@@ -378,6 +378,8 @@ export interface MiseInfo {
   supported: boolean;
   /** Meets the recommended version, so every feature is available. */
   recommendedMet: boolean;
+  /** Has `mise audit`, the security check (2026.11.12+). */
+  canAudit: boolean;
   /** `latest` is newer than the installed version. */
   updateAvailable: boolean;
   /** Who updates mise when `mise self-update` is turned off for this install. */
@@ -763,6 +765,36 @@ export interface ToolInfo {
   tool_options: Record<string, unknown>;
   /** `type` is `checksum`, `github_attestations`, `slsa`, …; the rest is detail. */
   security: ({ type: string } & Record<string, unknown>)[];
+  /** Why mise's registry says to move off this tool, and to what (2026.12.9+). */
+  deprecated?: string | null;
+}
+
+/** A published vulnerability in an installed version, from OSV.dev. */
+export interface Vulnerability {
+  tool: string;
+  version: string;
+  id: string;
+  aliases: string[];
+  /** `low`, `medium`, `high`, or `critical`; null when nobody rated it. */
+  severity: string | null;
+  summary: string | null;
+  /** Versions that fix it; often empty, even when a newer release does. */
+  fixed: string[];
+  url: string | null;
+}
+
+export interface AuditReport {
+  vulnerabilities: Vulnerability[];
+  /** Tools from sources OSV.dev has no data for. */
+  unchecked: { tool: string; version: string | null }[];
+}
+
+/** `mise audit` for the global tools and each trusted project's own. */
+export interface SecurityReport {
+  global: AuditReport;
+  projects: { path: string; name: string; report: AuditReport }[];
+  /** Projects that couldn't be checked, by name. */
+  failed: string[];
 }
 
 export interface ProjectMissingTools {
@@ -872,6 +904,20 @@ export interface Task {
   interactive: boolean;
   /** Files whose changes `mise watch` reacts to. */
   sources: string[];
+  /** Labels the config groups tasks by (mise 2026.11.2+). */
+  tags: string[];
+  /** Null until it has run, and before mise 2026.11.7. */
+  history: TaskHistory | null;
+}
+
+export interface TaskHistory {
+  runs: number;
+  failures: number;
+  median_ms: number | null;
+  last_ms: number | null;
+  /** `ok`, `failed`, `cached`, `skipped`, or `cancelled`. */
+  last_status: string | null;
+  last_started_at: string | null;
 }
 
 export interface EnvVarView {
@@ -1079,6 +1125,7 @@ export const api = {
   toolInfo: (tool: string) => call<ToolInfo>("tool_info", { tool }),
   backends: () => call<string[]>("backends"),
   projectUpdates: () => call<ProjectUpdates[]>("project_updates"),
+  securityAudit: () => call<SecurityReport>("security_audit"),
   /** Trusted projects whose own config asks for tools that aren't installed. */
   projectsMissingTools: () => call<ProjectMissingTools[]>("projects_missing_tools"),
   trustedFolders: () => call<TrustReport>("trusted_folders"),

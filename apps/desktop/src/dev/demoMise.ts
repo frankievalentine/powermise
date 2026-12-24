@@ -2,6 +2,7 @@
 // work, and the live demo on the marketing site. Installs, upgrades, and
 // removals change this in-memory state and stream believable output, so the
 // demo behaves like the real app without touching anyone's machine.
+import audit from "./demoAudit.json";
 import registryEntries from "./registry.json";
 import {
   demoHasMise,
@@ -35,8 +36,10 @@ import type {
   OutputEvent,
   RegistryEntry,
   RemoteVersion,
+  SecurityReport,
   ToolInventory,
   ToolVersion,
+  Vulnerability,
 } from "../api";
 
 type Listener = (payload: unknown) => void;
@@ -96,7 +99,7 @@ const machine = new Map<string, { version: string; global: boolean }[]>([
 const selfUpdateAvailable = true;
 const autoUpdate = new Set<string>();
 // `?oldmise`: older than powermise supports.
-let miseVersion = new URLSearchParams(globalThis.location?.search ?? "").has("oldmise") ? "2026.3.4" : "2026.10.24";
+let miseVersion = new URLSearchParams(globalThis.location?.search ?? "").has("oldmise") ? "2026.3.4" : "2026.12.15";
 const activityLog: ActivityEntry[] = [];
 let nextJob = 0;
 
@@ -138,6 +141,19 @@ function outdated(): OutdatedReport {
     }
   }
   return report;
+}
+
+/** Known problems in the versions the demo machine still has. */
+function securityReport(): SecurityReport {
+  const inUse = (entry: Vulnerability) =>
+    (machine.get(entry.tool) ?? []).some((version) => version.global && version.version === entry.version);
+  return {
+    global: { vulnerabilities: (audit.global as Vulnerability[]).filter(inUse), unchecked: [] },
+    projects: [
+      { path: `${HOME}/code/web-app`, name: "web-app", report: { vulnerabilities: audit.webApp, unchecked: [] } },
+    ],
+    failed: [],
+  };
 }
 
 function remoteVersions(tool: string): RemoteVersion[] {
@@ -228,7 +244,7 @@ function describe(action: MiseAction): string {
       ].join(" && ");
     case "upgradeProject": {
       // `--no-global` needs mise 2026.10.22; only `?oldmise` is older here.
-      const scope = miseVersion.startsWith("2026.10") ? "--no-global" : "--local";
+      const scope = miseVersion !== "2026.3.4" ? "--no-global" : "--local";
       return `cd ${action.project.replace("/Users/demo", "~")} && mise upgrade ${scope} --bump ${action.tools.join(" ")}`;
     }
     case "selfUpdate":
@@ -372,8 +388,8 @@ function perform(action: MiseAction): string[] {
       else autoUpdate.delete(action.tool);
       return [];
     case "selfUpdate":
-      miseVersion = "2026.10.25";
-      return ["Checking target-arch... mise-v2026.10.25-macos-arm64", "Downloading...", "Updated mise to 2026.10.25"];
+      miseVersion = "2026.12.16";
+      return ["Checking target-arch... mise-v2026.12.16-macos-arm64", "Downloading...", "Updated mise to 2026.12.16"];
     default:
       return [];
   }
@@ -425,6 +441,7 @@ export function demoMise(command: string, args: Record<string, unknown>): unknow
           recommended: "2026.10.0",
           supported: false,
           recommendedMet: false,
+          canAudit: false,
           updateAvailable: false,
           updater: null,
         } satisfies MiseInfo;
@@ -432,12 +449,13 @@ export function demoMise(command: string, args: Record<string, unknown>): unknow
       return {
         path: "/Users/demo/.local/bin/mise",
         version: `${miseVersion} macos-arm64 (demo)`,
-        latest: "2026.10.25",
+        latest: "2026.12.16",
         minimum: "2026.7.18",
         recommended: "2026.10.0",
-        supported: miseVersion >= "2026.7.18" || miseVersion.startsWith("2026.10"),
-        recommendedMet: miseVersion.startsWith("2026.10"),
-        updateAvailable: miseVersion !== "2026.10.25",
+        supported: miseVersion !== "2026.3.4",
+        recommendedMet: miseVersion !== "2026.3.4",
+        canAudit: miseVersion !== "2026.3.4",
+        updateAvailable: miseVersion !== "2026.12.16",
         updater: { kind: "unknown" },
       } satisfies MiseInfo;
     case "installed_tools":
@@ -472,6 +490,10 @@ export function demoMise(command: string, args: Record<string, unknown>): unknow
         active_versions: versions.filter((version) => version.global).map((version) => version.version),
         config_source: versions.some((version) => version.global) ? { type: "mise.toml", path: GLOBAL_CONFIG } : null,
         tool_options: { os: null, depends: null, install_env: {}, auto_update: autoUpdate.has(tool) ? true : null },
+        deprecated:
+          tool === "actionlint"
+            ? "arbitre is an actively maintained fork of actionlint with upstream fixes merged. Run `mise use arbitre` instead."
+            : null,
         security: tool.startsWith("npm:")
           ? []
           : [
@@ -484,6 +506,8 @@ export function demoMise(command: string, args: Record<string, unknown>): unknow
       return ["aqua", "asdf", "cargo", "conda", "core", "dotnet", "gem", "github", "gitlab", "go", "npm", "pypi", "spm", "http", "ubi", "vfox"];
     case "projects_missing_tools":
       return projectsMissingTools();
+    case "security_audit":
+      return new Promise((resolve) => setTimeout(() => resolve(securityReport()), 900));
     case "project_updates":
       return [
         {
