@@ -17,7 +17,7 @@ use std::{
 use serde::de::DeserializeOwned;
 
 use crate::{
-    MiseAdapterError,
+    AuditReport, MiseAdapterError,
     machine::{
         DotfileCheckpoint, DotfilesHistory, MachineSection, Plugin, Setting, TokenStatus,
         ToolAlias, parse_checkpoints, parse_machine_status, parse_plugins, parse_settings,
@@ -218,6 +218,31 @@ impl MiseClient {
             &["outdated", project_scope(version), "--bump", "--json"],
             Some(project),
         )
+    }
+
+    /// `mise audit --json` (2026.11.12+): asks OSV.dev about the global
+    /// tools, or with `--no-global` only the ones a project's own config asks
+    /// for. mise exits 1 both when it finds something and when it can't look,
+    /// so a printed report decides which one it was.
+    pub fn audit(&self, project: Option<&Path>) -> Result<AuditReport, MiseAdapterError> {
+        let mut arguments = vec!["audit", "--json"];
+        if project.is_some() {
+            arguments.push("--no-global");
+        }
+        match self.read_json(&arguments, project) {
+            Err(MiseAdapterError::Failed {
+                executable,
+                status: Some(1),
+                stdout,
+                stderr,
+            }) => serde_json::from_str(&stdout).map_err(|_| MiseAdapterError::Failed {
+                executable,
+                status: Some(1),
+                stdout,
+                stderr,
+            }),
+            other => other,
+        }
     }
 
     /// `mise tool --json <tool>`: backend, options, and download verification.
@@ -1796,6 +1821,32 @@ mod tests {
                 "{version}"
             );
         }
+        std::fs::remove_dir_all(&project).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn audit_tells_problems_found_from_a_failed_check() {
+        // mise exits 1 for both; `sh audit …` stands in for it, as above.
+        let project = std::env::temp_dir().join(format!("powermise-audit-{}", std::process::id()));
+        std::fs::create_dir_all(&project).unwrap();
+        let client = MiseClient::new("sh", std::env::temp_dir());
+        let audit = |script: &str| {
+            std::fs::write(project.join("audit"), script).unwrap();
+            client.audit(Some(&project))
+        };
+        let found = r#"{"vulnerabilities":[{"tool":"jq","version":"1.7.1","id":"CVE-1"}]}"#;
+
+        let report = audit(&format!("echo '{found}'\nexit 1\n")).unwrap();
+        assert_eq!(report.vulnerabilities[0].tool, "jq");
+        let clean = audit("echo '{\"vulnerabilities\":[],\"unchecked\":[]}'\n").unwrap();
+        assert_eq!(clean, AuditReport::default());
+        assert!(matches!(
+            audit("echo 'error sending request' >&2\nexit 1\n"),
+            Err(MiseAdapterError::Failed { stderr, .. }) if stderr.contains("sending request")
+        ));
+        // Only a project's own tools: the global ones are checked once.
+        audit("[ \"$*\" = '--json --no-global' ] && echo '{\"vulnerabilities\":[]}'\n").unwrap();
         std::fs::remove_dir_all(&project).unwrap();
     }
 

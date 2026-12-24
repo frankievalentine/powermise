@@ -5,9 +5,9 @@
 use std::path::PathBuf;
 
 use powermise_mise::{
-    ConfigFile, Doctor, EnvReport, MiseVersion, OutdatedReport, RegistryEntry, RemoteVersion, Task,
-    ToolInventory, is_untrusted_error, parse_settings, parse_task_details, parse_token_status,
-    parse_trust_show,
+    AuditReport, ConfigFile, Doctor, EnvReport, MiseVersion, OutdatedReport, RegistryEntry,
+    RemoteVersion, Task, ToolInfo, ToolInventory, is_untrusted_error, parse_settings,
+    parse_task_details, parse_token_status, parse_trust_show,
 };
 
 /// Fixture sets, oldest first: the supported minimum, the recommended
@@ -331,4 +331,42 @@ fn machine_status_flattens_captured_bootstrap_status() {
             "{version}"
         );
     }
+}
+
+#[test]
+fn newer_mise_reports_problems_notices_and_task_history() {
+    let audit: AuditReport = fixture("2026.12.15", "audit.json");
+    let problem = &audit.vulnerabilities[0];
+    assert_eq!(problem.tool, "npm:lodash");
+    assert_eq!(problem.severity.as_deref(), Some("medium"));
+    assert_eq!(problem.fixed, ["4.17.21"]);
+    assert_eq!(audit.unchecked[0].tool, "java");
+
+    let retired: ToolInfo = fixture("2026.12.15", "tool-actionlint.json");
+    assert!(retired.deprecated.unwrap().contains("mise use arbitre"));
+
+    let tasks: Vec<Task> = fixture("2026.12.15", "tasks-history.json");
+    let task = |name: &str| tasks.iter().find(|task| task.name == name).unwrap();
+    assert_eq!(task("types").tags, ["checks", "ci"]);
+    assert_eq!(
+        task("lint")
+            .history
+            .as_ref()
+            .unwrap()
+            .last_status
+            .as_deref(),
+        Some("ok")
+    );
+    let failed = task("types").history.as_ref().unwrap();
+    assert_eq!(failed.last_status.as_deref(), Some("failed"));
+    assert_eq!((failed.runs, failed.failures), (1, 1));
+    assert!(task("build").history.is_none());
+
+    // Older mise says nothing about any of it.
+    let older: Vec<Task> = fixture("2026.7.18", "tasks-ls.json");
+    assert!(
+        older
+            .iter()
+            .all(|task| task.tags.is_empty() && task.history.is_none())
+    );
 }

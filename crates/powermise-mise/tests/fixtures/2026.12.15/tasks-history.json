@@ -1,0 +1,203 @@
+[
+  {
+    "name": "build",
+    "aliases": [],
+    "tags": [],
+    "description": "Build it",
+    "source": "/Users/demo/code/app/mise.toml",
+    "config_sources": [
+      "/Users/demo/code/app/mise.toml"
+    ],
+    "depends": [],
+    "daemons": null,
+    "secrets": [],
+    "depends_post": [],
+    "wait_for": [],
+    "env": [],
+    "dir": "/Users/demo/code/app",
+    "hide": false,
+    "global": false,
+    "raw": false,
+    "interactive": false,
+    "sources": [],
+    "outputs": [],
+    "cache": {
+      "enabled": false,
+      "audit": false,
+      "sandbox": false,
+      "env": [],
+      "command_inputs": []
+    },
+    "shell": null,
+    "skip_if": null,
+    "lock": null,
+    "retry": null,
+    "quiet": false,
+    "silent": false,
+    "tools": {},
+    "usage": "",
+    "timeout": null,
+    "run": [
+      "echo build"
+    ],
+    "args": [],
+    "file": null,
+    "history": null
+  },
+  {
+    "name": "deploy",
+    "aliases": [],
+    "tags": [],
+    "description": "Deploy",
+    "source": "/Users/demo/code/app/mise.toml",
+    "config_sources": [
+      "/Users/demo/code/app/mise.toml"
+    ],
+    "depends": [],
+    "daemons": null,
+    "secrets": [],
+    "depends_post": [],
+    "wait_for": [],
+    "env": [],
+    "dir": "/Users/demo/code/app",
+    "hide": false,
+    "global": false,
+    "raw": false,
+    "interactive": false,
+    "sources": [],
+    "outputs": [],
+    "cache": {
+      "enabled": false,
+      "audit": false,
+      "sandbox": false,
+      "env": [],
+      "command_inputs": []
+    },
+    "shell": null,
+    "skip_if": null,
+    "lock": null,
+    "retry": null,
+    "quiet": false,
+    "silent": false,
+    "tools": {},
+    "usage": "arg \"<env>\" help=\"Target\" {\n  choices \"staging\" \"prod\"\n}\nflag \"--dry-run\" help=\"Preview only\"\n",
+    "timeout": null,
+    "run": [
+      "echo deploy {{usage.env}}"
+    ],
+    "args": [],
+    "file": null,
+    "history": null
+  },
+  {
+    "name": "lint",
+    "aliases": [],
+    "tags": [
+      "checks"
+    ],
+    "description": "",
+    "source": "/Users/demo/code/app/tasks-demo/mise.toml",
+    "config_sources": [
+      "/Users/demo/code/app/tasks-demo/mise.toml"
+    ],
+    "depends": [],
+    "daemons": null,
+    "secrets": [],
+    "depends_post": [],
+    "wait_for": [],
+    "env": [],
+    "dir": "/Users/demo/code/app/tasks-demo",
+    "hide": false,
+    "global": false,
+    "raw": false,
+    "interactive": false,
+    "sources": [],
+    "outputs": [],
+    "cache": {
+      "enabled": false,
+      "audit": false,
+      "sandbox": false,
+      "env": [],
+      "command_inputs": []
+    },
+    "shell": null,
+    "skip_if": null,
+    "lock": null,
+    "retry": null,
+    "quiet": false,
+    "silent": false,
+    "tools": {},
+    "usage": "",
+    "timeout": null,
+    "run": [
+      "exit 0"
+    ],
+    "args": [],
+    "file": null,
+    "history": {
+      "task": "lint",
+      "runs": 1,
+      "failures": 0,
+      "median_ms": 350,
+      "last_ms": 350,
+      "last_status": "ok",
+      "last_started_at": "2026-12-24T02:42:38.5Z"
+    }
+  },
+  {
+    "name": "types",
+    "aliases": [],
+    "tags": [
+      "checks",
+      "ci"
+    ],
+    "description": "",
+    "source": "/Users/demo/code/app/tasks-demo/mise.toml",
+    "config_sources": [
+      "/Users/demo/code/app/tasks-demo/mise.toml"
+    ],
+    "depends": [],
+    "daemons": null,
+    "secrets": [],
+    "depends_post": [],
+    "wait_for": [],
+    "env": [],
+    "dir": "/Users/demo/code/app/tasks-demo",
+    "hide": false,
+    "global": false,
+    "raw": false,
+    "interactive": false,
+    "sources": [],
+    "outputs": [],
+    "cache": {
+      "enabled": false,
+      "audit": false,
+      "sandbox": false,
+      "env": [],
+      "command_inputs": []
+    },
+    "shell": null,
+    "skip_if": null,
+    "lock": null,
+    "retry": null,
+    "quiet": false,
+    "silent": false,
+    "tools": {},
+    "usage": "",
+    "timeout": null,
+    "run": [
+      "exit 1"
+    ],
+    "args": [],
+    "file": null,
+    "history": {
+      "task": "types",
+      "runs": 1,
+      "failures": 1,
+      "median_ms": null,
+      "last_ms": 16,
+      "last_status": "failed",
+      "last_started_at": "2026-12-24T02:42:38.867Z"
+    }
+  }
+]
