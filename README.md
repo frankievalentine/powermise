@@ -64,7 +64,7 @@ If you don't have mise yet, powermise installs it the first time it opens.
 - **Health** — `mise doctor` in plain language, developer basics (Command Line
   Tools, build tools, Git for Windows), and shell setup for zsh, bash, fish,
   PowerShell, and Nushell.
-- **This Computer** — `mise bootstrap`: system packages, dotfiles and their
+- **This Computer** — `mise bootstrap`: system packages, config folders and dotfile
   history, macOS settings, and newer versions of the tools macOS ships.
 - **AI Setups** — install AI coding agents (Claude Code, Codex, ChatGPT, Amp, and more),
   their MCP servers, plugins, and skills, through mise.

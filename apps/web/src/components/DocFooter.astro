@@ -1,0 +1,8 @@
+---
+import Default from '@astrojs/starlight/components/Footer.astro';
+// The app's version, so the docs footer follows each release.
+import { version } from '../../../../package.json';
+---
+
+<Default {...Astro.props}><slot /></Default>
+<p class="docs-version">powermise v{version}</p>

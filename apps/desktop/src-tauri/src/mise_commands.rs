@@ -461,6 +461,10 @@ pub enum MiseAction {
     BootstrapApply {
         only: Option<String>,
     },
+    /// Moves config folders into the dotfiles folder and links them back.
+    DotfilesAdd {
+        paths: Vec<String>,
+    },
     DotfilesSave,
     DotfilesSync,
     DotfilesRollback {
@@ -659,6 +663,10 @@ impl MiseAction {
             Self::ToolAutoUpdate { tool, on } => MiseCommand::tool_auto_update(tool, *on),
             Self::BootstrapPreview { only } => MiseCommand::bootstrap_preview(only.as_deref()),
             Self::BootstrapApply { only } => MiseCommand::bootstrap_apply(only.as_deref()),
+            Self::DotfilesAdd { paths } => {
+                crate::machine::check_config_folders(paths)?;
+                MiseCommand::dotfiles_add(paths)
+            }
             Self::DotfilesSave => Ok(MiseCommand::dotfiles_save()),
             Self::DotfilesSync => Ok(MiseCommand::dotfiles_sync()),
             Self::DotfilesRollback {

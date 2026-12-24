@@ -5,6 +5,7 @@ use std::{io, path::PathBuf};
 
 mod agents;
 mod client;
+mod config_folders;
 mod import_sources;
 mod imports;
 mod machine;
@@ -19,6 +20,7 @@ pub use client::{
     CORE_TOOLS, MiseClient, MiseCommand, OutputLine, RunOutcome, Stream, run_program,
     validate_import_package, validate_package_spec,
 };
+pub use config_folders::{ConfigFolder, FolderBlock, find_config_folders};
 pub use import_sources::{
     BrewItem, Brewfile, DefaultPackage, HomebrewInventory, MasApp, WindowsPackage, brewfile_paths,
     choco_installed, default_packages, homebrew_inventory, homebrew_prefixes, parse_brewfile,

@@ -3,6 +3,7 @@
 import { enableIdiomatic } from "./demoProjects";
 import { currentPlatform } from "../platform";
 import type {
+  ConfigFolder,
   DetectedImport,
   GlobalPackage,
   GithubStatus,
@@ -107,6 +108,28 @@ const machineSections = [
   },
   { id: "repos", items: [{ name: "~/code/dotfiles", state: "missing", detail: "github.com/demo/dotfiles" }] },
   { id: "macos_defaults", items: [{ name: "com.apple.dock autohide", state: "applied", detail: "true" }] },
+];
+const folder = (path: string, name: string | null, more: Partial<ConfigFolder> = {}): ConfigFolder => ({
+  path,
+  source: path.replace("~/", "~/.dotfiles/"),
+  name,
+  linked: false,
+  mayHoldSignIns: false,
+  ownRepository: false,
+  blocked: null,
+  ...more,
+});
+/** What `mise dotfiles add` could take over. */
+let configFolders: ConfigFolder[] = [
+  folder("~/.tmux.conf", null, { linked: true }),
+  folder("~/.zprofile", null, { linked: true }),
+  folder("~/.config/gh", "GitHub CLI", { mayHoldSignIns: true }),
+  folder("~/.config/ghostty", "Ghostty"),
+  folder("~/.config/nvim", "Neovim", { ownRepository: true }),
+  folder("~/.config/starship.toml", "Starship"),
+  folder("~/.config/zed", "Zed", { blocked: "copyExists" }),
+  folder("~/.config/op", null, { mayHoldSignIns: true }),
+  folder("~/.config/raycast", null),
 ];
 const dotHistory = { enabled: true, trackedFiles: 12, checkpoints: 4, latest: null, unsaved: true as unknown, pendingOperations: 0 };
 let dotOrigin: string | null = null;
@@ -447,6 +470,8 @@ export function describeMachineAction(action: MiseAction): string | null {
       return `mise bootstrap --dry-run${action.only ? ` --only ${action.only}` : ""}`;
     case "bootstrapApply":
       return `mise bootstrap --yes${action.only ? ` --only ${action.only}` : ""}`;
+    case "dotfilesAdd":
+      return `mise dotfiles add --mode symlink ${action.paths.map((path) => `'${path}'`).join(" ")}`;
     case "dotfilesSave":
       return "mise dotfiles save";
     case "dotfilesSync":
@@ -553,6 +578,21 @@ export function performMachineAction(action: MiseAction): string[] | null {
         }
       }
       return lines;
+    }
+    case "dotfilesAdd": {
+      const added = configFolders.filter((entry) => action.paths.includes(entry.path));
+      configFolders = configFolders.filter((entry) => !added.includes(entry));
+      machineSections
+        .find((section) => section.id === "dotfiles")
+        ?.items.push(...added.map((entry) => ({ name: entry.path, state: "applied", detail: "symlink" })));
+      const moved = added.filter((entry) => !entry.linked);
+      return [
+        ...moved.map((entry) => `mise dotfiles: moved ${entry.path} to ${entry.source}`),
+        ...added.map((entry) => `mise dotfiles: added ${entry.path} to ${MISE_CONFIG_PRETTY}`),
+        ...(moved.length
+          ? moved.map((entry) => `mise files: created symlink ${entry.path} -> ${entry.source}`)
+          : ["mise files: all files are applied"]),
+      ];
     }
     case "dotfilesSave":
       dotHistory.checkpoints += 1;
@@ -688,6 +728,15 @@ export function demoMachine(command: string, args: Record<string, unknown> = {})
         supportsHistory: true,
         checkpoints: checkpoints.map((checkpoint) => ({ ...checkpoint })),
       };
+    case "config_folders":
+      // On Windows, files aren't offered, and Neovim keeps its config in AppData.
+      return configFolders
+        .filter((entry) => currentPlatform() !== "win32" || !/\.(conf|toml)$|profile$/.test(entry.path))
+        .map((entry) =>
+          currentPlatform() === "win32" && entry.name === "Neovim"
+            ? { ...entry, path: "~/AppData/Local/nvim", source: "~/.dotfiles/AppData/Local/nvim" }
+            : { ...entry },
+        );
     case "resolve_dotfile_conflicts":
       return undefined;
     case "tool_aliases": {

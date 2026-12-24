@@ -360,6 +360,8 @@ its `[bootstrap]` and `[dotfiles]` sections, with the state of each item.
 - **Preview** shows what applying would change, without changing anything
   (`mise bootstrap --dry-run`); **Apply All…** sets it up (`mise bootstrap --yes`).
   Each part also has its own **Preview** and **Apply…** (`--only dotfiles`, for example).
+- **Linked to your dotfiles** and **Config folders** (mise 2026.10+) — add your
+  apps' settings to mise. See below.
 - **Dotfile history** (mise 2026.10+) — checkpoints of the files mise tracks,
   **Save Checkpoint** (`mise dotfiles save`), and syncing with a Git repository
   (`mise dotfiles origin set <url>`, then `mise dotfiles sync`). Recent
@@ -370,6 +372,44 @@ its `[bootstrap]` and `[dotfiles]` sections, with the state of each item.
 
 Steps that need an administrator password (like apt packages) are best run from
 a terminal: `mise bootstrap --yes`.
+
+### Config folders
+
+Keep your apps' settings in one dotfiles folder (`~/.dotfiles`, or your
+`dotfiles.root` setting), so you can back them up and use them on another
+computer. powermise looks in two places:
+
+- **Linked to your dotfiles** — files and folders in your home folder or
+  `~/.config` that already link to the same place in your dotfiles folder, for
+  example with GNU Stow. **Add…** only records them in your global mise config;
+  nothing moves.
+- **Config folders** — what's in `~/.config` itself. Tick the ones you want, and
+  mise moves each into your dotfiles folder and leaves a link in its place.
+
+On Windows, only folders are listed, because mise copies single files there
+instead of linking them unless Developer Mode is on. Apps that keep their
+settings in `AppData`, such as Neovim and Zed, are listed too.
+
+Both run `mise dotfiles add --mode symlink <path>`. Apps powermise recognizes
+start ticked. These don't:
+
+- Folders that **may hold sign-ins**, such as the GitHub CLI's. powermise goes by
+  the names of the folder and its files, and doesn't open them, so check a folder
+  yourself before you put your dotfiles online.
+- Folders that are Git repositories of their own. A dotfiles repository won't
+  include their files.
+
+Some can't be added from here: a folder your dotfiles folder already has a copy
+of (mise would replace that copy without asking), one with links to files
+outside it, and one too big to check. `~/.config/mise` isn't listed.
+
+To take a folder back out, delete the link, move the folder back from your
+dotfiles folder, and remove its line from `[dotfiles]` in
+`~/.config/mise/config.toml`.
+
+On a new computer, get your dotfiles folder and your mise config there first.
+Then **Apply…** under Dotfiles makes the links. If your mise config is inside a
+linked `~/.config`, make that first link yourself.
 
 ### macOS Settings
 

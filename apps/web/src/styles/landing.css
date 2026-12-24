@@ -13,6 +13,7 @@
   --pm-line: rgba(226, 232, 255, 0.12);
   --pm-line-strong: rgba(226, 232, 255, 0.22);
   --pm-accent: #ff896b;
+  --pm-on-accent: #1a0d08;
   --pm-orange: #ffb477;
   --pm-violet: #b9a2ff;
   --pm-blue: #8ccfff;
@@ -45,6 +46,7 @@
   --pm-line: rgba(22, 30, 44, 0.13);
   --pm-line-strong: rgba(22, 30, 44, 0.24);
   --pm-accent: #bd4e38;
+  --pm-on-accent: #fff;
   --pm-orange: #bd713e;
   --pm-violet: #7658c6;
   --pm-blue: #3c78a8;
@@ -120,7 +122,7 @@ pre {
   padding: 0.65rem 0.9rem;
   border-radius: var(--pm-radius-sm);
   background: var(--pm-accent);
-  color: #fff;
+  color: var(--pm-on-accent);
   font-size: 0.85rem;
   font-weight: 700;
   text-decoration: none;
