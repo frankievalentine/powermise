@@ -293,6 +293,7 @@ pub fn run() {
             machine::trusted_folders,
             machine::pick_folder,
             machine::machine_status,
+            machine::config_folders,
             machine::resolve_dotfile_conflicts,
             machine::tool_aliases,
             machine::plugins,

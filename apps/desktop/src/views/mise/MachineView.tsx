@@ -16,6 +16,7 @@ import {
 import { api, type MachineStatus, type Platform } from "../../api";
 import type { AppContext } from "../../App";
 import { useAsync } from "../../hooks";
+import { ConfigFolders } from "../../components/ConfigFolders";
 import { ExternalLinkButton } from "../../components/machine";
 import { NewerTools } from "../../components/NewerTools";
 import { Section } from "../../components/ui";
@@ -224,6 +225,8 @@ export function MachineView({ context }: { context: AppContext }) {
             </section>
           );
         })}
+
+        {data && <ConfigFolders context={context} />}
 
         {data && context.env.hostTarget === "darwin" && !data.sections.some((section) => section.id === "macos_defaults") && (
           <section className="section">

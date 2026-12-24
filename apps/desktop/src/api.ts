@@ -539,6 +539,7 @@ export type MiseAction =
   | { kind: "toolAutoUpdate"; tool: string; on: boolean }
   | { kind: "bootstrapPreview"; only: string | null }
   | { kind: "bootstrapApply"; only: string | null }
+  | { kind: "dotfilesAdd"; paths: string[] }
   | { kind: "dotfilesSave" }
   | { kind: "dotfilesSync" }
   | { kind: "dotfilesOriginSet"; url: string }
@@ -798,6 +799,21 @@ export interface MachineStatus {
   }[];
 }
 
+/** A config folder `mise dotfiles add` could take over. */
+export interface ConfigFolder {
+  /** As mise takes it, e.g. `~/.config/ghostty`. */
+  path: string;
+  /** Where it is, or would move to. */
+  source: string;
+  /** The app's name, when powermise knows it. */
+  name: string | null;
+  /** Already a link to `source`, so adding it moves nothing. */
+  linked: boolean;
+  mayHoldSignIns: boolean;
+  ownRepository: boolean;
+  blocked: "copyExists" | "linksOut" | "tooBig" | null;
+}
+
 export interface MacosState {
   /** What powermise's file asks mise to set. */
   managed: { domain: string; key: string; value: boolean | number | string }[];
@@ -1055,6 +1071,7 @@ export const api = {
   setMacosDefault: (domain: string, key: string, value: boolean | number | string | null) =>
     call<MacosState["managed"]>("set_macos_default", { domain, key, value }),
   machineStatus: () => call<MachineStatus>("machine_status"),
+  configFolders: () => call<ConfigFolder[]>("config_folders"),
   resolveDotfileConflicts: () => call<void>("resolve_dotfile_conflicts"),
   toolAliases: (tool: string) =>
     call<{ alias: string; version: string; custom: boolean }[]>("tool_aliases", { tool }),

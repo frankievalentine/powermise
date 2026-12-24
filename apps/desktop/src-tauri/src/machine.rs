@@ -6,7 +6,10 @@ use std::{
     process::{Command, Stdio},
 };
 
-use powermise_mise::{DetectedImport, Setting, TokenStatus, directory_size, trusted_configs};
+use powermise_mise::{
+    ConfigFolder, DetectedImport, Setting, TokenStatus, directory_size, find_config_folders,
+    trusted_configs,
+};
 use serde::{Deserialize, Serialize};
 use tauri::AppHandle;
 use tauri_plugin_dialog::DialogExt;
@@ -599,6 +602,48 @@ pub async fn machine_status() -> CommandResult<MachineStatus> {
     .await
 }
 
+/// Config folders that could go in mise's dotfiles.
+fn addable_config_folders() -> CommandResult<Vec<ConfigFolder>> {
+    let client = client()?;
+    if crate::mise_commands::mise_version(&client)
+        .is_none_or(|version| version < powermise_mise::MiseVersion::RECOMMENDED)
+    {
+        return Ok(Vec::new());
+    }
+    let home = home_dir().ok_or("could not determine your home directory")?;
+    let managed = client.dotfile_targets().map_err(message)?;
+    let settings = client.settings().map_err(message)?;
+    let root = settings
+        .iter()
+        .find(|setting| setting.key == "dotfiles.root")
+        .and_then(|setting| setting.value.as_str())
+        .unwrap_or("~/.dotfiles");
+    Ok(find_config_folders(&home, root, &managed))
+}
+
+#[tauri::command]
+pub async fn config_folders() -> CommandResult<Vec<ConfigFolder>> {
+    blocking(addable_config_folders).await
+}
+
+/// Looks again right before `mise dotfiles add`, which replaces whatever the
+/// dotfiles folder already has.
+pub(crate) fn check_config_folders(paths: &[String]) -> CommandResult<()> {
+    if paths.is_empty() {
+        return Err("no folders to add".into());
+    }
+    let folders = addable_config_folders()?;
+    for path in paths {
+        if !folders
+            .iter()
+            .any(|folder| &folder.path == path && folder.blocked.is_none())
+        {
+            return Err(format!("{path} changed, so it can't be added now"));
+        }
+    }
+    Ok(())
+}
+
 /// Ways to install mise on this computer, best first.
 #[derive(Clone, Copy, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "kebab-case")]
@@ -700,4 +745,15 @@ pub fn mise_installers() -> Vec<InstallerOption> {
             command: installer.display(),
         })
         .collect()
+}
+
+#[cfg(test)]
+mod config_folder_tests {
+    /// Prints what this computer would offer; changes nothing.
+    #[test]
+    #[ignore = "asks the real mise"]
+    fn prints_the_real_config_folders() {
+        let folders = super::addable_config_folders().unwrap();
+        println!("{}", serde_json::to_string_pretty(&folders).unwrap());
+    }
 }

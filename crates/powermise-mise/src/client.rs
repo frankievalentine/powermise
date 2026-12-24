@@ -373,6 +373,12 @@ impl MiseClient {
             .unwrap_or_default())
     }
 
+    /// Every path mise manages as a dotfile, from `mise dotfiles status --json`.
+    pub fn dotfile_targets(&self) -> Result<Vec<String>, MiseAdapterError> {
+        let json: serde_json::Value = self.read_json(&["dotfiles", "status", "--json"], None)?;
+        Ok(crate::config_folders::parse_dotfile_targets(&json))
+    }
+
     /// `mise x -- <cli> plugin list --json --available` for Claude Code or
     /// Codex: `(installed, available)`.
     pub fn agent_plugins(
@@ -988,6 +994,24 @@ impl MiseCommand {
     /// `mise dotfiles save`: checkpoint the tracked files now.
     pub fn dotfiles_save() -> Self {
         Self::new(vec!["dotfiles".into(), "save".into()])
+    }
+
+    /// `mise dotfiles add --mode symlink <path>…`: move each path into the
+    /// dotfiles folder, leave a link in its place, and record it in the global
+    /// config. A path that's linked there already is only recorded. mise
+    /// overwrites what the dotfiles folder has, so callers check first.
+    pub fn dotfiles_add(paths: &[String]) -> Result<Self, MiseAdapterError> {
+        if let Some(bad) = paths
+            .iter()
+            .find(|path| !path.starts_with("~/") || path.chars().any(char::is_control))
+        {
+            return Err(MiseAdapterError::InvalidArgument { value: bad.clone() });
+        }
+        let mut arguments: Vec<String> = ["dotfiles", "add", "--mode", "symlink"]
+            .map(str::to_owned)
+            .into();
+        arguments.extend_from_slice(paths);
+        Ok(Self::new(arguments))
     }
 
     /// `mise dotfiles sync`: push checkpoints and fetch other machines' changes.
