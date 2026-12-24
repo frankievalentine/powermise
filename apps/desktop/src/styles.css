@@ -1547,6 +1547,8 @@ button {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  /* Focus can scroll a hidden box, which pushes the slides off center. */
+  overflow: clip;
   background: var(--ground);
   color: var(--ink);
   container-type: size;
