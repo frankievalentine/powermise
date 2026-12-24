@@ -115,17 +115,17 @@ export function MachineView({ context }: { context: AppContext }) {
             <button className="button large" onClick={() => context.navigate({ kind: "import" })}>
               <FileDown size={14} /> Import…
             </button>
+            {data && data.sections.length > 0 && (
+              <>
+                <button className="button large" onClick={() => preview(null, "everything")}>
+                  <Eye size={14} /> Preview
+                </button>
+                <button className="button primary large" onClick={() => apply(null, "everything")}>
+                  Apply All…
+                </button>
+              </>
+            )}
           </div>
-          {data && data.sections.length > 0 && (
-            <div className="detail-actions">
-              <button className="button large" onClick={() => preview(null, "everything")}>
-                <Eye size={14} /> Preview
-              </button>
-              <button className="button primary large" onClick={() => apply(null, "everything")}>
-                Apply All…
-              </button>
-            </div>
-          )}
         </div>
 
 

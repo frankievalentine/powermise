@@ -605,10 +605,22 @@ button {
 .page-header {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 18px;
+}
+
+/* The text wraps before the buttons do, and they line up with the title
+   (the margin centers a 32px button on its line). */
+.page-header > div:first-child {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.page-header > :is(.button, .detail-actions) {
+  align-self: flex-start;
+  margin-top: -2px;
 }
 
 .page-title {
