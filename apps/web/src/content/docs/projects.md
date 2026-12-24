@@ -151,6 +151,11 @@ mise run deploy -- staging --dry-run
 
 The output appears as the task runs, and **Stop** ends it.
 
+Once a task has run, powermise shows when it last ran, how it went, and how long it
+usually takes, including runs from your terminal (mise 2026.11.7+). If the config
+gives tasks `tags`, buttons above the list show just the ones with that tag (mise
+2026.11.2+).
+
 - **Watch** runs a task again each time its files change, until you stop it
   (`mise watch <task>`). It's there for tasks that list their `sources`. It needs
   a tool called watchexec; powermise offers to install it first.
