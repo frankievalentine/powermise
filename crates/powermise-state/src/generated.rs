@@ -218,7 +218,7 @@ fn fingerprint_sources(sources: &[&[u8]]) -> String {
         digest.update(source.len().to_le_bytes());
         digest.update(source);
     }
-    format!("{:x}", digest.finalize())
+    crate::hex(&digest.finalize())
 }
 
 #[cfg(test)]

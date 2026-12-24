@@ -57,7 +57,12 @@ pub enum StateError {
 
 /// Returns the lowercase SHA-256 hexadecimal digest for `contents`.
 pub fn content_fingerprint(contents: &[u8]) -> String {
-    format!("{:x}", Sha256::digest(contents))
+    hex(&Sha256::digest(contents))
+}
+
+/// Lowercase hexadecimal, two digits a byte.
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
 /// Writes `contents` to `path` atomically unless it already contains those bytes.

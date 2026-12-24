@@ -19,7 +19,7 @@ tauri = { version = "2", features = ["macos-private-api"] }
 tauri-plugin-dialog = "2"
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = "1.0.145"
-toml = "0.9.8"
+toml = "1.2.3"
 powermise-domain = { path = "../../../crates/powermise-domain" }
 powermise-registry = { path = "../../../crates/powermise-registry" }
 powermise-compiler = { path = "../../../crates/powermise-compiler" }
