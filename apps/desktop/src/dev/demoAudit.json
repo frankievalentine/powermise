@@ -1,0 +1,197 @@
+{
+  "_": "Real advisories for the demo tools, from `mise audit`, shortened.",
+  "global": [
+    {
+      "tool": "node",
+      "version": "22.20.0",
+      "id": "CVE-2025-55130",
+      "aliases": [
+        "BIT-node-2025-55130",
+        "BIT-node-min-2025-55130"
+      ],
+      "severity": "high",
+      "summary": "A flaw in Node.js’s Permissions model allows attackers to bypass `--allow-fs-read` and `--allow-fs-write` restrictions using crafted relative symlink paths. By chaining directories and symlinks, a script granted access only to the current directory can escape the allowed path and read sensitive files. This breaks the expected isolation guarantees and enables arbitrary file read/write, leading to potential system compromise.",
+      "fixed": [],
+      "url": "https://osv.dev/vulnerability/CVE-2025-55130"
+    },
+    {
+      "tool": "node",
+      "version": "22.20.0",
+      "id": "CVE-2025-59465",
+      "aliases": [
+        "BIT-node-2025-59465",
+        "BIT-node-min-2025-59465"
+      ],
+      "severity": "high",
+      "summary": "A malformed `HTTP/2 HEADERS` frame with oversized, invalid `HPACK` data can cause Node.js to crash by triggering an unhandled `TLSSocket` error `ECONNRESET`. Instead of safely closing the connection, the process crashes, enabling a remote denial of service. This primarily affects applications that do not attach explicit error handlers to secure sockets, for example:",
+      "fixed": [],
+      "url": "https://osv.dev/vulnerability/CVE-2025-59465"
+    },
+    {
+      "tool": "node",
+      "version": "22.20.0",
+      "id": "CVE-2026-21710",
+      "aliases": [
+        "BIT-node-2026-21710",
+        "BIT-node-min-2026-21710"
+      ],
+      "severity": "high",
+      "summary": "A flaw in Node.js HTTP request handling causes an uncaught `TypeError` when a request is received with a header named `__proto__` and the application accesses `req.headersDistinct`.",
+      "fixed": [],
+      "url": "https://osv.dev/vulnerability/CVE-2026-21710"
+    },
+    {
+      "tool": "node",
+      "version": "22.20.0",
+      "id": "CVE-2025-59466",
+      "aliases": [
+        "BIT-node-2025-59466",
+        "BIT-node-min-2025-59466"
+      ],
+      "severity": "medium",
+      "summary": "We have identified a bug in Node.js error handling where \"Maximum call stack size exceeded\" errors become uncatchable when `async_hooks.createHook()` is enabled. Instead of reaching `process.on('uncaughtException')`, the process terminates, making the crash unrecoverable. Applications that rely on `AsyncLocalStorage` (v22, v20) or `async_hooks.createHook()` (v24, v22, v20) become vulnerable to denial-of-service crashes triggered by deep recursion under specific conditions.",
+      "fixed": [],
+      "url": "https://osv.dev/vulnerability/CVE-2025-59466"
+    },
+    {
+      "tool": "node",
+      "version": "22.20.0",
+      "id": "CVE-2026-21637",
+      "aliases": [
+        "BIT-node-2026-21637",
+        "BIT-node-min-2026-21637"
+      ],
+      "severity": "medium",
+      "summary": "A flaw in Node.js TLS error handling allows remote attackers to crash or exhaust resources of a TLS server when `pskCallback` or `ALPNCallback` are in use. Synchronous exceptions thrown during these callbacks bypass standard TLS error handling paths (tlsClientError and error), causing either immediate process termination or silent file descriptor leaks that eventually lead to denial of service. Because these callbacks process attacker-controlled input during the TLS handshake, a remote client can repeatedly trigger the issue. This vulnerability affects TLS servers using PSK or ALPN callbacks across Node.js versions where these callbacks throw without being safely wrapped.",
+      "fixed": [],
+      "url": "https://osv.dev/vulnerability/CVE-2026-21637"
+    },
+    {
+      "tool": "jq",
+      "version": "1.7.1",
+      "id": "CVE-2024-53427",
+      "aliases": [
+        "GHSA-x6c3-qv5r-7q22"
+      ],
+      "severity": "high",
+      "summary": "decNumberCopy in decNumber.c in jq through 1.7.1 does not properly consider that NaN is interpreted as numeric, which has a resultant stack-based buffer overflow and out-of-bounds write, as demonstrated by use of --slurp with subtraction, such as a filter of .-. when the input has a certain form of digit string with NaN (e.g., \"1 NaN123\" immediately followed by many more digits).",
+      "fixed": [],
+      "url": "https://osv.dev/vulnerability/CVE-2024-53427"
+    },
+    {
+      "tool": "jq",
+      "version": "1.7.1",
+      "id": "CVE-2025-48060",
+      "aliases": [
+        "GHSA-p7rr-28xf-3m5w"
+      ],
+      "severity": "high",
+      "summary": "AddressSanitizer: stack-buffer-overflow in jq_fuzz_execute (jv_string_vfmt)",
+      "fixed": [],
+      "url": "https://osv.dev/vulnerability/CVE-2025-48060"
+    },
+    {
+      "tool": "jq",
+      "version": "1.7.1",
+      "id": "CVE-2026-32316",
+      "aliases": [
+        "GHSA-q3h9-m34w-h76f"
+      ],
+      "severity": "high",
+      "summary": "jq: Integer overflow in jvp_string_append() allows Heap-based Buffer Overflow",
+      "fixed": [],
+      "url": "https://osv.dev/vulnerability/CVE-2026-32316"
+    },
+    {
+      "tool": "jq",
+      "version": "1.7.1",
+      "id": "CVE-2024-23337",
+      "aliases": [
+        "GHSA-2q6r-344g-cx46"
+      ],
+      "severity": "medium",
+      "summary": "jq has signed integer overflow in jv.c:jvp_array_write",
+      "fixed": [],
+      "url": "https://osv.dev/vulnerability/CVE-2024-23337"
+    },
+    {
+      "tool": "jq",
+      "version": "1.7.1",
+      "id": "CVE-2026-33947",
+      "aliases": [
+        "GHSA-xwrw-4f8h-rjvg"
+      ],
+      "severity": "medium",
+      "summary": "jq: Unbounded Recursion in jv_setpath(), jv_getpath() and delpaths_sorted()",
+      "fixed": [],
+      "url": "https://osv.dev/vulnerability/CVE-2026-33947"
+    }
+  ],
+  "webApp": [
+    {
+      "tool": "node",
+      "version": "20.19.5",
+      "id": "CVE-2025-55130",
+      "aliases": [
+        "BIT-node-2025-55130",
+        "BIT-node-min-2025-55130"
+      ],
+      "severity": "high",
+      "summary": "A flaw in Node.js’s Permissions model allows attackers to bypass `--allow-fs-read` and `--allow-fs-write` restrictions using crafted relative symlink paths. By chaining directories and symlinks, a script granted access only to the current directory can escape the allowed path and read sensitive files. This breaks the expected isolation guarantees and enables arbitrary file read/write, leading to potential system compromise.",
+      "fixed": [],
+      "url": "https://osv.dev/vulnerability/CVE-2025-55130"
+    },
+    {
+      "tool": "node",
+      "version": "20.19.5",
+      "id": "CVE-2025-59465",
+      "aliases": [
+        "BIT-node-2025-59465",
+        "BIT-node-min-2025-59465"
+      ],
+      "severity": "high",
+      "summary": "A malformed `HTTP/2 HEADERS` frame with oversized, invalid `HPACK` data can cause Node.js to crash by triggering an unhandled `TLSSocket` error `ECONNRESET`. Instead of safely closing the connection, the process crashes, enabling a remote denial of service. This primarily affects applications that do not attach explicit error handlers to secure sockets, for example:",
+      "fixed": [],
+      "url": "https://osv.dev/vulnerability/CVE-2025-59465"
+    },
+    {
+      "tool": "node",
+      "version": "20.19.5",
+      "id": "CVE-2026-21710",
+      "aliases": [
+        "BIT-node-2026-21710",
+        "BIT-node-min-2026-21710"
+      ],
+      "severity": "high",
+      "summary": "A flaw in Node.js HTTP request handling causes an uncaught `TypeError` when a request is received with a header named `__proto__` and the application accesses `req.headersDistinct`.",
+      "fixed": [],
+      "url": "https://osv.dev/vulnerability/CVE-2026-21710"
+    },
+    {
+      "tool": "node",
+      "version": "20.19.5",
+      "id": "CVE-2025-59466",
+      "aliases": [
+        "BIT-node-2025-59466",
+        "BIT-node-min-2025-59466"
+      ],
+      "severity": "medium",
+      "summary": "We have identified a bug in Node.js error handling where \"Maximum call stack size exceeded\" errors become uncatchable when `async_hooks.createHook()` is enabled. Instead of reaching `process.on('uncaughtException')`, the process terminates, making the crash unrecoverable. Applications that rely on `AsyncLocalStorage` (v22, v20) or `async_hooks.createHook()` (v24, v22, v20) become vulnerable to denial-of-service crashes triggered by deep recursion under specific conditions.",
+      "fixed": [],
+      "url": "https://osv.dev/vulnerability/CVE-2025-59466"
+    },
+    {
+      "tool": "node",
+      "version": "20.19.5",
+      "id": "CVE-2026-21713",
+      "aliases": [
+        "BIT-node-2026-21713",
+        "BIT-node-min-2026-21713"
+      ],
+      "severity": "medium",
+      "summary": "A flaw in Node.js HMAC verification uses a non-constant-time comparison when validating user-provided signatures, potentially leaking timing information proportional to the number of matching bytes. Under certain threat models where high-resolution timing measurements are possible, this behavior could be exploited as a timing oracle to infer HMAC values.",
+      "fixed": [],
+      "url": "https://osv.dev/vulnerability/CVE-2026-21713"
+    }
+  ]
+}

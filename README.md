@@ -62,8 +62,8 @@ If you don't have mise yet, powermise installs it the first time it opens.
   Homebrew and your Brewfile, winget and Scoop, and global packages, with a dry
   run of the installs and every link and default command listed first.
 - **Health** — `mise doctor` in plain language, developer basics (Command Line
-  Tools, build tools, Git for Windows), and shell setup for zsh, bash, fish,
-  PowerShell, and Nushell.
+  Tools, build tools, Git for Windows), shell setup for zsh, bash, fish,
+  PowerShell, and Nushell, and a check for known security problems in your tools.
 - **This Computer** — `mise bootstrap`: system packages, config folders and dotfile
   history, macOS settings, and newer versions of the tools macOS ships.
 - **AI Setups** — install AI coding agents (Claude Code, Codex, ChatGPT, Amp, and more),

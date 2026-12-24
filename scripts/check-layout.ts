@@ -41,6 +41,8 @@ const routes: unknown[] = [
   { kind: "installed" },
   { kind: "discover" },
   [{ kind: "installed" }, { kind: "tool", name: "node" }],
+  // Several sources, and a notice with a button.
+  [{ kind: "installed" }, { kind: "tool", name: "actionlint" }],
   { kind: "updates" },
   { kind: "activity" },
   { kind: "project", path: "/Users/demo/code/web-app" },

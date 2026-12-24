@@ -148,10 +148,12 @@ apps/web (Astro)          marketing site + docs; hosts the interactive app demo
       macOS/Linux, winget or Scoop on Windows), shell activation, bringing over
       versions from nvm, nodenv, pyenv, uv, or Homebrew (`mise sync`), and GitHub.
 - [x] `mise link` from tool pages, with a folder picker.
+- [x] Security check (`mise audit`) on Health and Updates: runs only when clicked,
+      since it sends tool names and versions to OSV.dev; upgrades one tool at a time.
 - [x] Edit list settings (comma-separated, as `mise settings set` takes them).
 - [x] Gate features by mise version and say why when one is unavailable: AI Setups
       (2026.10), `--global` updates (2026.10.7), `[vars]` (2026.10.6), automatic
-      updates and dotfile history (2026.10). Fixture sets for 2026.7.18, 2026.10.10,
+      updates and dotfile history (2026.10), the security check (2026.11.12). Fixture sets for 2026.7.18, 2026.10.10,
       and 2026.12.15 keep the supported range tested.
 
 ### M5 — Marketing site & docs
@@ -231,7 +233,8 @@ What the GUI does with each area of mise. "Planned" items are in the milestones 
 | Cleanup | `prune`, `cache` | ✅ Clean Up (`ls --prunable`, `prune --tools --yes`), cache prune/clear, sizes |
 | Projects & config | `config ls/get/set`, `fmt`, `edit`, `trust`, `untrust`, `lock` | ✅ `config ls`, `config set --file`, `fmt`, `trust` with a config review, `untrust`, `lock` |
 | Environment | `env`, `set`, `unset`, `vars`, `secrets`, environments (`MISE_ENV`) | ✅ `env`, `set`/`unset --file`, `vars`, `secrets` (names), environment preview |
-| Tasks | `tasks ls/info/deps`, `run`, `watch` | ✅ `tasks ls/info`, `run` with arguments, dependency tree, `watch`, interactive tasks in the terminal |
+| Tasks | `tasks ls/info/deps`, `run`, `watch` | ✅ `tasks ls/info`, `run` with arguments, dependency tree, `watch`, interactive tasks in the terminal, run history (2026.11.7+), filtering by tag (2026.11.2+) |
+| Security | `audit` | ✅ Health and Updates, only when clicked: global and trusted projects' tools (2026.11.12+); notices on tool pages for replaced tools (2026.12.9+) |
 | Shell | `activate`, `doctor`, `reshim`, `en`, `exec` | ✅ activation guidance, `reshim`, open a terminal (`en`) |
 | Settings | `settings ls/get/set/unset/add` | ✅ Settings screen; automatic-update switches |
 | Updating mise | `version`, `self-update` | ✅ |

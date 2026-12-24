@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import {
   AlertTriangle,
+  CheckCircle2,
+  Clock,
   Download,
   Eye,
   EyeOff,
@@ -12,11 +14,12 @@ import {
   ShieldCheck,
   SquareTerminal,
   Trash2,
+  XCircle,
 } from "lucide-react";
-import { api, type ConfigPreview, type ProjectOverview, type ToolVersion } from "../../api";
+import { api, type ConfigPreview, type ProjectOverview, type TaskHistory, type ToolVersion } from "../../api";
 import type { AppContext } from "../../App";
 import { useAsync } from "../../hooks";
-import { homeFrom } from "../../mise";
+import { duration, homeFrom, timeAgo } from "../../mise";
 import { CommandBlock, Monogram, Section, Segmented } from "../../components/ui";
 import { Sheet } from "../../components/Sheet";
 import { TaskRunSheet } from "../../components/TaskRunSheet";
@@ -185,30 +188,32 @@ function TrustReview({ data, pretty, context }: TabProps) {
   const risky = data.previews.some((preview) => preview.hooks.length > 0 || preview.envDirectives.length > 0);
   return (
     <>
-      <div className="trust-panel">
-        <ShieldAlert size={22} />
-        <div>
-          <h2>mise hasn’t trusted this folder yet</h2>
-          <p>
-            Until you trust it, mise won’t load its config — so nothing below has run. Review what trusting
-            allows, then decide.{" "}
-            {risky && "This config runs commands automatically, so read the highlighted parts closely."}
-          </p>
+      <div className="action-card">
+        <div className="trust-panel">
+          <ShieldAlert size={22} />
+          <div>
+            <h2>mise hasn’t trusted this folder yet</h2>
+            <p>
+              Until you trust it, mise won’t load its config — so nothing below has run. Review what trusting
+              allows, then decide.{" "}
+              {risky && "This config runs commands automatically, so read the highlighted parts closely."}
+            </p>
+          </div>
+          <button
+            className="button primary large"
+            onClick={() =>
+              context.run({
+                action: { kind: "trustProject", project: data.path },
+                title: `Trust ${data.name}?`,
+                description:
+                  "mise will load this folder’s config, including its environment variables, hooks, and tasks. Only trust folders whose contents you’d run yourself.",
+                verb: "Trust Folder",
+              })
+            }
+          >
+            <ShieldCheck size={14} /> Trust Folder…
+          </button>
         </div>
-        <button
-          className="button primary large"
-          onClick={() =>
-            context.run({
-              action: { kind: "trustProject", project: data.path },
-              title: `Trust ${data.name}?`,
-              description:
-                "mise will load this folder’s config, including its environment variables, hooks, and tasks. Only trust folders whose contents you’d run yourself.",
-              verb: "Trust Folder",
-            })
-          }
-        >
-          <ShieldCheck size={14} /> Trust Folder…
-        </button>
       </div>
       {data.previews.length === 0 && (
         <p className="section-note" style={{ marginTop: 14 }}>
@@ -376,16 +381,68 @@ function AddToolSheet({ open, onClose, data, context }: { open: boolean; onClose
   );
 }
 
+/** When a task last ran, how it went, and how long it usually takes. */
+function LastRun({ history }: { history: TaskHistory }) {
+  const failed = history.last_status === "failed";
+  const result: Record<string, string> = {
+    ok: "Passed",
+    failed: "Failed",
+    cached: "Already up to date",
+    skipped: "Skipped",
+    cancelled: "Stopped",
+  };
+  const at = history.last_started_at ? new Date(history.last_started_at) : null;
+  return (
+    <div
+      className="row-subtitle task-history"
+      title={`${history.runs} ${history.runs === 1 ? "run" : "runs"}, ${history.failures} failed${at ? `. Last run ${at.toLocaleString()}` : ""}`}
+    >
+      {failed ? (
+        <XCircle size={12} color="var(--red)" aria-hidden />
+      ) : history.last_status === "ok" ? (
+        <CheckCircle2 size={12} color="var(--green)" aria-hidden />
+      ) : (
+        <Clock size={12} aria-hidden />
+      )}
+      <span>
+        {result[history.last_status ?? ""] ?? "Last run"}
+        {at && ` ${timeAgo(at)}`}
+        {history.median_ms !== null && history.last_status !== "cancelled" && ` · usually takes ${duration(history.median_ms)}`}
+      </span>
+    </div>
+  );
+}
+
 function TasksTab({ data, context, pretty }: TabProps) {
   const [running, setRunning] = useState<string | null>(null);
   const tasks = data.tasks ?? [];
+  const [tag, setTag] = useState<string | null>(null);
+  const tags = [...new Set(tasks.flatMap((task) => task.tags))].sort();
+  // A tag can disappear when the config changes.
+  const chosen = tag && tags.includes(tag) ? tag : null;
+  const shown = chosen ? tasks.filter((task) => task.tags.includes(chosen)) : tasks;
   return (
     <Section title="Tasks" note="Commands this project defines. Running one shows its output live; Stop ends it.">
+      {tags.length > 0 && (
+        <div className="chip-row task-tags" role="group" aria-label="Show tasks tagged">
+          {[null, ...tags].map((value) => (
+            <button
+              key={value ?? ""}
+              type="button"
+              className={`chip-button${chosen === value ? " selected" : ""}`}
+              aria-pressed={chosen === value}
+              onClick={() => setTag(value)}
+            >
+              {value ?? "All"}
+            </button>
+          ))}
+        </div>
+      )}
       {tasks.length === 0 ? (
         <p className="section-note">No tasks defined here.</p>
       ) : (
         <div className="list">
-          {tasks.map((task) => (
+          {shown.map((task) => (
             <div className="list-row" key={task.name}>
               <div className="row-main">
                 <div className="row-title mono">{task.name}</div>
@@ -393,6 +450,7 @@ function TasksTab({ data, context, pretty }: TabProps) {
                   {task.description || task.run[0]} · {pretty(task.source)}
                   {task.depends.length > 0 && ` · runs ${dependencyNames(task).join(", ")} first`}
                 </div>
+                {task.history && <LastRun history={task.history} />}
               </div>
               {task.sources.length > 0 && !task.interactive && (
                 <button

@@ -21,8 +21,17 @@ function securityLabel(check: { type: string } & Record<string, unknown>): strin
   return check.type === "checksum" && typeof check.algorithm === "string" ? `${label} (${check.algorithm})` : label;
 }
 
+/** Text from mise, with its `backticks` shown as code. */
+function InlineCode({ text }: { text: string }) {
+  return (
+    <>
+      {text.split("`").map((part, index) => (index % 2 ? <code key={index}>{part}</code> : part))}
+    </>
+  );
+}
+
 export function ToolPage({ context, name }: { context: AppContext; name: string }) {
-  const { mise, env, run } = context;
+  const { mise, env, run, navigate } = context;
   const home = homeFrom(env);
   const entry = mise.registryByName.get(name);
   const versions = mise.inventory?.[name] ?? [];
@@ -42,6 +51,9 @@ export function ToolPage({ context, name }: { context: AppContext; name: string 
       !(Array.isArray(value) && value.length === 0) &&
       !(typeof value === "object" && !Array.isArray(value) && Object.keys(value as object).length === 0),
   );
+  // The notice usually ends with the tool to use instead: "Run `mise use arbitre`".
+  const suggested = info.data?.deprecated?.match(/mise use (?:-g |--global )?([^\s`@]+)/)?.[1];
+  const replacement = suggested && suggested !== name && mise.registryByName.has(suggested) ? suggested : null;
   // Newest first; mise lists oldest first.
   const available = [...(remote.data ?? [])].reverse();
   const [selected, setSelected] = useState("latest");
@@ -108,6 +120,22 @@ export function ToolPage({ context, name }: { context: AppContext; name: string 
               {[...new Set((toolPlatforms(name) ?? []).map((platform) => PLATFORM_LABEL[platform === "wsl" ? "linux" : platform]))].join(" and ")}
               , so it skips it on this computer.
             </span>
+          </div>
+        )}
+
+        {info.data?.deprecated && (
+          <div className="action-card">
+            <div className="callout warn">
+              <AlertTriangle size={14} />
+              <span className="selectable">
+                <strong>mise suggests moving off {name}.</strong> <InlineCode text={info.data.deprecated} />
+              </span>
+              {replacement && (
+                <button className="button" onClick={() => navigate({ kind: "tool", name: replacement })}>
+                  See {replacement}
+                </button>
+              )}
+            </div>
           </div>
         )}
 
@@ -228,7 +256,7 @@ export function ToolPage({ context, name }: { context: AppContext; name: string 
                     <div className="row-subtitle">mise uses the first one that works on this computer.</div>
                   )}
                 </div>
-                <div className="row-trailing" style={{ flexWrap: "wrap", justifyContent: "flex-end" }}>
+                <div className="row-trailing wraps">
                   {(info.data ? [info.data.backend, ...(entry?.backends ?? []).filter((b) => b !== info.data!.backend)] : entry!.backends).map(
                     (backend, index) => (
                       <span
@@ -254,7 +282,7 @@ export function ToolPage({ context, name }: { context: AppContext; name: string 
                         : "This source doesn’t publish checksums or signatures mise can verify."}
                     </div>
                   </div>
-                  <div className="row-trailing" style={{ flexWrap: "wrap", justifyContent: "flex-end" }}>
+                  <div className="row-trailing wraps">
                     {info.data.security.length ? (
                       info.data.security.map((check) => (
                         <span
@@ -299,7 +327,7 @@ export function ToolPage({ context, name }: { context: AppContext; name: string 
                   <div className="row-main">
                     <div className="row-title">Options</div>
                   </div>
-                  <div className="row-trailing mono selectable" style={{ flexWrap: "wrap", justifyContent: "flex-end" }}>
+                  <div className="row-trailing wraps mono selectable">
                     {options.map(([key, value]) => (
                       <span key={key} className="badge">
                         {key} = {typeof value === "string" ? value : JSON.stringify(value)}

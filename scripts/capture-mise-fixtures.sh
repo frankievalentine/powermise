@@ -112,6 +112,21 @@ if [[ "$(printf '%s\n2026.10.6\n' "$version" | sort -V | head -n1)" == "2026.10.
   (cd "$SANDBOX/proj" && "$MISE" vars ls --no-header </dev/null 2>/dev/null) | sanitize >"$OUT/vars-ls.txt"
 fi
 
+# Task tags and history, retired-tool notices, and the security check (mise
+# 2026.12.9+). The check asks OSV.dev, so its advisories change over time; a
+# few of each kind are enough.
+if [[ "$(printf '%s\n2026.12.9\n' "$version" | sort -V | head -n1)" == "2026.12.9" ]]; then
+  mkdir -p "$SANDBOX/proj/tasks-demo" && cd "$SANDBOX/proj/tasks-demo"
+  printf '[tools]\n"npm:lodash" = "4.17.15"\njava = "21"\n\n[tasks.lint]\ntags = ["checks"]\nrun = "exit 0"\n\n[tasks.types]\ntags = ["checks", "ci"]\nrun = "exit 1"\n' >mise.toml
+  "$MISE" trust >/dev/null 2>&1
+  "$MISE" run --skip-tools lint >/dev/null 2>&1 || true
+  "$MISE" run --skip-tools types >/dev/null 2>&1 || true
+  capture tasks-history.json "$MISE" tasks ls --json
+  capture tool-actionlint.json "$MISE" tool --json actionlint
+  # `mise audit` exits 1 when it finds something.
+  { "$MISE" audit --json --no-global </dev/null 2>/dev/null || true; } | python3 -c 'import json,sys; d=json.load(sys.stdin); d["vulnerabilities"]=d["vulnerabilities"][:3]; print(json.dumps(d, indent=2))' | sanitize >"$OUT/audit.json"
+fi
+
 # AI Setups: a conf.d fragment, as powermise writes one (mise 2026.10+).
 if [[ "$(printf '%s\n2026.10.0\n' "$version" | sort -V | head -n1)" == "2026.10.0" ]]; then
   mkdir -p "$SANDBOX/config/conf.d"

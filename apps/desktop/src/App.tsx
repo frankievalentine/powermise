@@ -30,6 +30,7 @@ import {
   type PackageReport,
   type RegistryEntry,
   type SavedSelection,
+  type SecurityReport,
   type SetupFile,
   type SystemCheck,
   type ToolInventory,
@@ -90,6 +91,14 @@ export type Route =
   | { kind: "setup"; name: string }
   | { kind: "editor"; name?: string; seed?: string[]; imported?: SetupFile };
 
+export interface SecurityState {
+  report: SecurityReport | null;
+  /** The `revision` the report describes. */
+  revision: number;
+  checking: boolean;
+  error: string | null;
+}
+
 /** What mise reports, shared by every mise screen and refreshed after changes. */
 export interface MiseData {
   info: MiseInfo | null;
@@ -111,6 +120,10 @@ export interface MiseData {
    *  script policy); the missing ones count toward Health. */
   systemChecks: SystemCheck[] | null;
   reloadDoctor: () => Promise<void>;
+  /** The security check, kept while the app is open. It asks OSV.dev, so it
+   *  only runs when someone clicks. */
+  security: SecurityState;
+  checkSecurity: () => void;
   /** Looks again at everything mise and Homebrew report. */
   refresh: () => void;
   /** Increments whenever a change finishes; screens reload on it. */
@@ -216,6 +229,7 @@ export default function App({ initialRoute }: { initialRoute?: Route }) {
   const [doctorError, setDoctorError] = useState<string | null>(null);
   const [shellConflicts, setShellConflicts] = useState(0);
   const [systemChecks, setSystemChecks] = useState<SystemCheck[] | null>(null);
+  const [security, setSecurity] = useState<SecurityState>({ report: null, revision: 0, checking: false, error: null });
 
   const route = history[history.length - 1];
   const platform = usePlatform();
@@ -307,6 +321,14 @@ export default function App({ initialRoute }: { initialRoute?: Route }) {
   }, [revision]);
 
   const refresh = useCallback(() => setRevision((value) => value + 1), []);
+
+  const checkSecurity = useCallback(() => {
+    setSecurity((state) => ({ ...state, checking: true, error: null }));
+    api
+      .securityAudit()
+      .then((report) => setSecurity({ report, revision, checking: false, error: null }))
+      .catch((reason: Error) => setSecurity((state) => ({ ...state, checking: false, error: reason.message })));
+  }, [revision]);
 
   useEffect(() => {
     const stop = onMiseFinished(() => {
@@ -404,10 +426,12 @@ export default function App({ initialRoute }: { initialRoute?: Route }) {
       shellConflicts,
       systemChecks,
       reloadDoctor,
+      security,
+      checkSecurity,
       refresh,
       revision,
     }),
-    [miseInfo, inventory, outdated, packages, registry, miseError, doctor, doctorError, shellConflicts, systemChecks, reloadDoctor, refresh, revision],
+    [miseInfo, inventory, outdated, packages, registry, miseError, doctor, doctorError, shellConflicts, systemChecks, reloadDoctor, security, checkSecurity, refresh, revision],
   );
 
   const context = useMemo<AppContext | null>(
@@ -470,10 +494,6 @@ export default function App({ initialRoute }: { initialRoute?: Route }) {
                 </button>
               )}
               <div className="toolbar-title" data-tauri-drag-region>
-                {/* Home carries the brand: the app icon and its name. */}
-                {route.kind === "home" && (
-                  <img className="toolbar-brand" src={appIcon} alt="" width={20} height={20} data-tauri-drag-region />
-                )}
                 <span data-tauri-drag-region>{toolbarTitle(route, context)}</span>
               </div>
               <div className="toolbar-spacer" data-tauri-drag-region />
@@ -537,7 +557,7 @@ export default function App({ initialRoute }: { initialRoute?: Route }) {
 function toolbarTitle(route: Route, context: AppContext): string {
   switch (route.kind) {
     case "home":
-      return "powermise";
+      return "Home";
     case "installed":
       return "My Tools";
     case "discover":
@@ -688,6 +708,10 @@ function Sidebar({ route, root, context }: { route: Route; root: Route; context:
 
   return (
     <nav className="sidebar" data-tauri-drag-region aria-label="Sidebar">
+      <div className="sidebar-brand" data-tauri-drag-region>
+        <img src={appIcon} alt="" width={20} height={20} data-tauri-drag-region />
+        <span data-tauri-drag-region>powermise</span>
+      </div>
       <div className="sidebar-scroll">
         <div className="sidebar-section">{item(["home"], "Home", House)}</div>
 

@@ -93,3 +93,7 @@ Everything else comes from the programs it runs for you: mise, and sometimes
 Homebrew, winget, Git, or an AI agent's own command. They go online to list versions
 and download tools, as they do in your terminal. **Work offline** in **Settings**
 tells mise not to.
+
+**Check for Problems**, in **Health** and **Updates**, has mise send the names and
+versions of your tools to [OSV.dev](https://osv.dev), a public list of security
+problems. It runs only when you click it.

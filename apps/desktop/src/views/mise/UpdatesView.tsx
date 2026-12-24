@@ -5,6 +5,7 @@ import type { AppContext } from "../../App";
 import { useAsync } from "../../hooks";
 import { homeFrom, isFont, isMajorUpgrade, packagesToUpgrade, sourceLabel, upgradeTarget } from "../../mise";
 import { Monogram, Switch } from "../../components/ui";
+import { SecurityCheck } from "../../components/SecurityCheck";
 import { MyToolsTabs } from "../../components/SectionTabs";
 
 /** Global switches for automatic updates (mise 2026.10+), shown only when
@@ -107,6 +108,7 @@ export function UpdatesView({ context }: { context: AppContext }) {
             {ready > 0 && (
               <button
                 className="button primary large"
+                aria-label={`Upgrade ${ready} ${ready === 1 ? "item" : "items"}`}
                 onClick={() =>
                   run({
                     action: readyPackages.length
@@ -127,7 +129,7 @@ export function UpdatesView({ context }: { context: AppContext }) {
                   })
                 }
               >
-                Upgrade {ready}
+                Upgrade <span className="button-count">{ready}</span>
               </button>
             )}
           </div>
@@ -208,6 +210,7 @@ export function UpdatesView({ context }: { context: AppContext }) {
                 {safe.length > 1 && (
                   <button
                     className="button"
+                    aria-label={`Upgrade ${safe.length} tools in ${project.name}`}
                     onClick={() =>
                       run({
                         action: { kind: "upgradeProject", project: project.path, tools: safe.map((entry) => entry.name) },
@@ -217,7 +220,7 @@ export function UpdatesView({ context }: { context: AppContext }) {
                       })
                     }
                   >
-                    Upgrade {safe.length} Tools
+                    Upgrade <span className="button-count">{safe.length}</span>
                   </button>
                 )}
               </div>
@@ -242,6 +245,8 @@ export function UpdatesView({ context }: { context: AppContext }) {
             </section>
           );
         })}
+
+        <SecurityCheck context={context} />
 
         {settings.data && autoSettings.length === 0 && (
           <section className="section">
@@ -323,8 +328,8 @@ function PackageSection({
       <div className="section-heading-row">
         <h2 className="section-title">{title}</h2>
         {ready.length > 1 && (
-          <button className="button" onClick={() => onUpgrade(ready)}>
-            Upgrade {ready.length}
+          <button className="button" onClick={() => onUpgrade(ready)} aria-label={`Upgrade ${ready.length} ${packageNoun(ready)}`}>
+            Upgrade <span className="button-count">{ready.length}</span>
           </button>
         )}
       </div>

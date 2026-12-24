@@ -1,0 +1,28 @@
+{
+  "backend": "aqua:rhysd/actionlint",
+  "description": ":octocat: Static checker for GitHub Actions workflow files",
+  "url": null,
+  "deprecated": "arbitre is an actively maintained fork of actionlint with upstream fixes merged. Run `mise use arbitre` instead.",
+  "installed_versions": [],
+  "requested_versions": null,
+  "active_versions": null,
+  "config_source": null,
+  "tool_options": {
+    "os": null,
+    "depends": null,
+    "install_env": {},
+    "lazy": null,
+    "lazy_bins": [],
+    "auto_update": null
+  },
+  "security": [
+    {
+      "type": "checksum",
+      "algorithm": "sha256"
+    },
+    {
+      "type": "github_attestations",
+      "signer_workflow": "rhysd/actionlint/.github/workflows/release.yaml"
+    }
+  ]
+}

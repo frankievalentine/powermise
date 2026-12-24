@@ -122,6 +122,9 @@ Reads: `mise registry --json`, `mise backends ls`, `mise bootstrap status --json
   2026.10+, **Update automatically** lets mise upgrade that global tool in the
   background (`mise config set --global tools.<tool>.auto_update true`).
 
+If mise's registry says a tool has been replaced, its page says so and links to the
+tool to use instead (mise 2026.12.9+).
+
 ![Node's tool page: change version, installed versions, and where it installs from](../../assets/app-tour/tool-page.png)
 
 | Action | Command |
@@ -344,10 +347,23 @@ and keeps the rest under **More details**:
 
 ![Health, leading with what needs attention and its fix](../../assets/app-tour/health.png)
 
+### Security
+
+**Check for Problems** looks up your global tools, and the tools of every project you
+trust, in [OSV.dev](https://osv.dev), a public list of known security problems
+(`mise audit`, mise 2026.11.12+). Each affected tool shows how serious its worst
+problem is, a **Details** list with a link to each one, and an upgrade button when
+there's a newer version. The newer version can have known problems too, so check again
+after upgrading.
+
+It sends the names and versions of those tools to OSV.dev, so it runs only when you
+click. OSV.dev doesn't cover every tool; powermise names the ones it couldn't check.
+The same check is on [Updates](#updates).
+
 A dot next to **Health** in the sidebar means something needs attention:
 amber for warnings, red when something is broken.
 
-Reads: `mise doctor --json`, `mise version --json`, `mise token github`
+Reads: `mise doctor --json`, `mise version --json`, `mise token github`, `mise audit --json`
 
 ## This Computer
 

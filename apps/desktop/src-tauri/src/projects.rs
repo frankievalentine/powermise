@@ -120,6 +120,69 @@ pub async fn project_updates() -> CommandResult<Vec<ProjectUpdates>> {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct SecurityReport {
+    global: powermise_mise::AuditReport,
+    projects: Vec<ProjectAudit>,
+    /// Projects that couldn't be checked, by name.
+    failed: Vec<String>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectAudit {
+    path: PathBuf,
+    name: String,
+    report: powermise_mise::AuditReport,
+}
+
+/// Looks up the global tools, and the tools of every saved, trusted project,
+/// in OSV.dev (`mise audit`). It sends their names and versions, so it only
+/// runs when you ask. Untrusted or missing folders are skipped.
+#[tauri::command]
+pub async fn security_audit() -> CommandResult<SecurityReport> {
+    tauri::async_runtime::spawn_blocking(|| {
+        let client = crate::mise_commands::client()?;
+        let global = client.audit(None).map_err(audit_error)?;
+        let (mut projects, mut failed) = (Vec::new(), Vec::new());
+        for project in load_store()?.projects {
+            let trusted =
+                |path: &Path| client.trust_status(path).is_ok_and(|status| status.trusted);
+            if !project.path.is_dir() || !trusted(&project.path) {
+                continue;
+            }
+            let name = folder_name(&project.path);
+            match client.audit(Some(&project.path)) {
+                Ok(report) => projects.push(ProjectAudit {
+                    name,
+                    path: project.path,
+                    report,
+                }),
+                Err(_) => failed.push(name),
+            }
+        }
+        Ok(SecurityReport {
+            global,
+            projects,
+            failed,
+        })
+    })
+    .await
+    .map_err(message)?
+}
+
+fn audit_error(error: powermise_mise::MiseAdapterError) -> String {
+    match &error {
+        powermise_mise::MiseAdapterError::Failed { stderr, .. }
+            if stderr.contains("error sending request") =>
+        {
+            "Couldn’t reach OSV.dev. Check your internet connection, then try again.".into()
+        }
+        _ => message(error),
+    }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ProjectMissingTools {
     path: PathBuf,
     name: String,

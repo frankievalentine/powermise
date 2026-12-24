@@ -38,10 +38,11 @@ pub use machine::{
     parse_settings, parse_token_status, parse_tool_aliases, trusted_configs,
 };
 pub use models::{
-    BootstrapPlan, BootstrapStatus, ConfigFile, ConfigSource, Doctor, MiseDirs, MiseVersion,
-    OutdatedReport, OutdatedTool, PackageManagerStatus, PackageStatus, PlanResource,
+    AuditReport, BootstrapPlan, BootstrapStatus, ConfigFile, ConfigSource, Doctor, MiseDirs,
+    MiseVersion, OutdatedReport, OutdatedTool, PackageManagerStatus, PackageStatus, PlanResource,
     PlanResourceId, PlanSummary, RegistryEntry, RemoteVersion, SecurityCheck, ShellInfo, Task,
-    ToolInfo, ToolInventory, ToolStatus, ToolVersion, VersionInfo,
+    TaskHistory, ToolInfo, ToolInventory, ToolStatus, ToolVersion, UncheckedTool, VersionInfo,
+    Vulnerability,
 };
 pub use packages::{
     PackageKind, PackageOwner, PackageRef, PackageUpdate, PackageUpgrade, add_cask_details,

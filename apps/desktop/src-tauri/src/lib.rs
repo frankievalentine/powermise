@@ -167,6 +167,7 @@ const LINK_HOSTS: &[&str] = &[
     "macos-defaults.com",
     "skills.sh",
     "docs.devin.ai",
+    "osv.dev",
 ];
 
 /// Opens a link in the default browser. Only https links to [`LINK_HOSTS`],
@@ -247,6 +248,7 @@ pub fn run() {
             projects::project_overview,
             projects::task_details,
             projects::project_updates,
+            projects::security_audit,
             projects::projects_missing_tools,
             projects::generate_preview,
             projects::open_terminal,

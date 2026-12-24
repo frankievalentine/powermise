@@ -39,6 +39,47 @@ pub struct ToolInfo {
     pub tool_options: BTreeMap<String, serde_json::Value>,
     #[serde(default)]
     pub security: Vec<SecurityCheck>,
+    /// Why the registry says to move off this tool, and to what (2026.12.9+).
+    #[serde(default)]
+    pub deprecated: Option<String>,
+}
+
+/// `mise audit --json` (2026.11.12+): published vulnerabilities, from OSV.dev,
+/// in the tool versions a config asks for.
+#[derive(Clone, Debug, Default, Deserialize, PartialEq, Serialize)]
+pub struct AuditReport {
+    pub vulnerabilities: Vec<Vulnerability>,
+    /// Tools from sources OSV.dev has no data for.
+    #[serde(default)]
+    pub unchecked: Vec<UncheckedTool>,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+pub struct Vulnerability {
+    pub tool: String,
+    pub version: String,
+    /// The advisory's OSV.dev id, for example `GHSA-29mw-wpgm-hmr9`.
+    pub id: String,
+    /// Its other names, such as a CVE number.
+    #[serde(default)]
+    pub aliases: Vec<String>,
+    /// `low`, `medium`, `high`, or `critical`; absent when nobody rated it.
+    #[serde(default)]
+    pub severity: Option<String>,
+    #[serde(default)]
+    pub summary: Option<String>,
+    /// Versions that fix it. Often empty, even when a newer release does.
+    #[serde(default)]
+    pub fixed: Vec<String>,
+    #[serde(default)]
+    pub url: Option<String>,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+pub struct UncheckedTool {
+    pub tool: String,
+    #[serde(default)]
+    pub version: Option<String>,
 }
 
 /// One way mise verifies a tool's downloads: `checksum`,
@@ -149,6 +190,31 @@ pub struct Task {
     /// Files whose changes make the task stale; what `mise watch` watches.
     #[serde(default)]
     pub sources: Vec<String>,
+    /// Labels the config groups tasks by (2026.11.2+).
+    #[serde(default)]
+    pub tags: Vec<String>,
+    /// Absent until the task has run, and before mise 2026.11.7.
+    #[serde(default)]
+    pub history: Option<TaskHistory>,
+}
+
+/// How a task's runs on this computer went.
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+pub struct TaskHistory {
+    #[serde(default)]
+    pub runs: u64,
+    #[serde(default)]
+    pub failures: u64,
+    #[serde(default)]
+    pub median_ms: Option<u64>,
+    #[serde(default)]
+    pub last_ms: Option<u64>,
+    /// `ok`, `failed`, `cached`, `skipped`, or `cancelled`.
+    #[serde(default)]
+    pub last_status: Option<String>,
+    /// ISO 8601.
+    #[serde(default)]
+    pub last_started_at: Option<String>,
 }
 
 /// `mise doctor --json` (the fields powermise shows).
@@ -333,6 +399,13 @@ impl MiseVersion {
         year: 2026,
         minor: 10,
         patch: 22,
+    };
+
+    /// `mise audit`.
+    pub const AUDIT: Self = Self {
+        year: 2026,
+        minor: 11,
+        patch: 12,
     };
 
     /// `mise vars` (per-machine `[vars]` values).

@@ -149,6 +149,8 @@ pub struct MiseInfo {
     supported: bool,
     /// Whether it meets the recommended version, so every feature is on.
     recommended_met: bool,
+    /// Whether it has `mise audit`, the security check.
+    can_audit: bool,
     /// Whether `latest` is newer than the installed version.
     update_available: bool,
     /// Who updates mise when `mise self-update` is turned off for this install.
@@ -169,6 +171,7 @@ pub async fn mise_info() -> CommandResult<MiseInfo> {
                 recommended,
                 supported: false,
                 recommended_met: false,
+                can_audit: false,
                 update_available: false,
                 updater: None,
             });
@@ -192,6 +195,7 @@ pub async fn mise_info() -> CommandResult<MiseInfo> {
             recommended,
             supported: installed.is_some_and(|version| version >= MiseVersion::MINIMUM),
             recommended_met: installed.is_some_and(|version| version >= MiseVersion::RECOMMENDED),
+            can_audit: installed.is_some_and(|version| version >= MiseVersion::AUDIT),
         })
     })
     .await

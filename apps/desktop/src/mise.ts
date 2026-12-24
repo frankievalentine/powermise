@@ -43,6 +43,33 @@ const MINOR_IS_MAJOR = new Set(["python", "ruby", "php", "lua"]);
 const versionNumbers = (version: string): number[] =>
   (version.match(/\d+(?:\.\d+)*/)?.[0] ?? "").split(".").filter(Boolean).map(Number);
 
+/** "just now", "5 minutes ago", "yesterday". */
+export function timeAgo(date: Date, now = Date.now()): string {
+  const seconds = Math.round((date.getTime() - now) / 1000);
+  if (seconds > -60) return "just now";
+  const format = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+  const units: [Intl.RelativeTimeFormatUnit, number][] = [
+    ["year", 31_536_000],
+    ["month", 2_592_000],
+    ["week", 604_800],
+    ["day", 86_400],
+    ["hour", 3_600],
+    ["minute", 60],
+  ];
+  const [unit, size] = units.find(([, size]) => -seconds >= size)!;
+  return format.format(Math.trunc(seconds / size), unit);
+}
+
+/** How long something takes: "under a second", "12s", "3m 20s", "1h 5m". */
+export function duration(ms: number): string {
+  const seconds = Math.round(ms / 1000);
+  if (seconds < 1) return "under a second";
+  if (seconds < 60) return `${seconds}s`;
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return seconds % 60 ? `${minutes}m ${seconds % 60}s` : `${minutes}m`;
+  return minutes % 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : `${Math.floor(minutes / 60)}h`;
+}
+
 /** Whether version `a` is newer than `b`, number by number. */
 export function isNewer(a: string, b: string): boolean {
   const [x, y] = [versionNumbers(a), versionNumbers(b)];
